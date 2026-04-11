@@ -4,20 +4,22 @@
   "description": "A weather station designed for the Raspberry Pi 7 inch touchscreen",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "jest",
     "start": "node ./server/index.js"
   },
   "author": "Eric Lewin",
   "license": "MIT",
   "dependencies": {
-    "axios": "^0.19.2",
+    "axios": "^1.15.0",
     "body-parser": "^1.19.0",
     "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
     "express": "^4.17.1",
     "open": "^7.1.0"
   },
   "devDependencies": {
     "connect-livereload": "^0.6.1",
+    "jest": "^30.3.0",
     "livereload": "^0.9.1"
   }
 }

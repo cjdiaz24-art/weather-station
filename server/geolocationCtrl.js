@@ -1,4 +1,5 @@
 const axios = require("axios");
+const config = require("./config");
 
 /**
  * Gets coordinates from an external API
@@ -6,7 +7,7 @@ const axios = require("axios");
  */
 function getCoords(req, res) {
   axios
-    .get("https://freegeoip.app/json/")
+    .get(config.geoIpApiBase)
     .then((result) => {
       return res.status(result.status).json(result.data).end();
     })

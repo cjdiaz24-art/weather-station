@@ -1,3 +1,7 @@
+// Load environment variables
+const dotenv = require("dotenv");
+dotenv.config();
+
 const express = require("express");
 const bodyParser = require("body-parser");
 const path = require("path");
@@ -8,6 +12,7 @@ const appName = require("../package.json").name;
 
 const settingsCtrl = require("./settingsCtrl");
 const geolocationCtrl = require("./geolocationCtrl");
+const weatherCtrl = require("./weatherCtrl");
 
 const {
   getSettings,
@@ -17,9 +22,18 @@ const {
   replaceSettings,
 } = settingsCtrl;
 const { getCoords } = geolocationCtrl;
+const {
+  fetchWeatherData,
+  fetchHourlyWeatherData,
+  fetchDailyWeatherData,
+  fetchCurrentWeatherData,
+  fetchSunriseSunset,
+  fetchReverseGeocode,
+  fetchRadarTimestamps
+} = weatherCtrl;
 
 const DIST_DIR = "/../client/dist";
-const PORT = 8080;
+const PORT = 8095;
 const app = express();
 
 // ***** dev only:
@@ -38,9 +52,9 @@ const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 app.use(express.static(path.join(`${__dirname}/${DIST_DIR}`)));
-app.listen(PORT, "localhost", async () => {
-  await open(`http://localhost:${PORT}`);
+app.listen(PORT, "0.0.0.0", async () => {
   console.log(`${appName} v${ver} has started on port ${PORT}`);
+  // console.log(`[Diagnostic] RainViewer API Configured at: https://api.rainviewer.com/public/weather-maps.json`);
 });
 
 app.get("/settings", getSettings);
@@ -50,3 +64,12 @@ app.patch("/setting", setSetting);
 app.delete("/setting", deleteSetting);
 
 app.get("/geolocation", getCoords);
+
+// Weather API routes
+app.post("/api/weather", fetchWeatherData);
+app.post("/api/weather/hourly", fetchHourlyWeatherData);
+app.post("/api/weather/daily", fetchDailyWeatherData);
+app.post("/api/weather/current", fetchCurrentWeatherData);
+app.get("/api/weather/sunrise-sunset", fetchSunriseSunset);
+app.get("/api/weather/reverse-geocode", fetchReverseGeocode);
+app.get("/api/weather/radar-timestamps", fetchRadarTimestamps);

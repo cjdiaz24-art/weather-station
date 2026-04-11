@@ -100,6 +100,7 @@ const Settings = () => {
             current={currentMapsKey}
             cb={setMapsKey}
             required={true}
+            name="mapsApiKey"
           />
           <Input
             label={"WEATHER API KEY"}
@@ -107,24 +108,28 @@ const Settings = () => {
             current={currentWeatherKey}
             cb={setWeatherKey}
             required={true}
+            name="weatherApiKey"
           />
           <Input
             label={"GEOLOCATION API KEY"}
             val={geoKey}
             current={currentGeoKey}
             cb={setGeoKey}
+            name="geoApiKey"
           />
           <Input
             label={"CUSTOM STARTING LATITUDE"}
             val={lat}
             cb={setLat}
             current={currentLat}
+            name="latitude"
           />
           <Input
             label={"CUSTOM STARTING LONGITUDE"}
             val={lon}
             cb={setLon}
             current={currentLon}
+            name="longitude"
           />
           <div className={styles.bottomButtonContainer}>
             <div>
@@ -361,16 +366,18 @@ UndoButton.propTypes = {
  * Settings input
  *
  * @param {Object} props
- * @param {String} props.label Label
  * @param {String} props.val value
  * @param {Function} props.cb change callback
  * @param {String} props.current current default value
+ * @param {String} props.name input name and id
  * @param {Boolean} [props.required] If input is required
  * @returns {JSX.Element} Input
  */
-const Input = ({ label, val, cb, required, current }) => {
+const Input = ({ label, val, cb, required, current, name }) => {
   const [inputValue, setInputValue] = useState(val);
   const [defaultValue, setDefaultValue] = useState(null);
+  
+  const id = `settings-${name}`;
 
   useEffect(() => {
     if ((val || val === "") && (!defaultValue || defaultValue === "")) {
@@ -380,13 +387,15 @@ const Input = ({ label, val, cb, required, current }) => {
   }, [val, defaultValue]);
   return (
     <div className={styles.settingsItem}>
-      <div className={styles.label}>{label}</div>
+      <label htmlFor={id} className={styles.label}>{label}</label>
       <div
         className={`${styles.inputContainer} ${
           required && !val ? styles.invalid : ""
         }`}
       >
         <input
+          id={id}
+          name={name}
           type="text"
           placeholder={"None"}
           value={inputValue || ""}
@@ -422,4 +431,5 @@ Input.propTypes = {
   cb: PropTypes.func.isRequired,
   required: PropTypes.bool,
   current: PropTypes.string,
+  name: PropTypes.string.isRequired,
 };

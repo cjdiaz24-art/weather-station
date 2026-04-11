@@ -29,6 +29,7 @@ function createWeatherUpdateInterval({
   intervalTime,
   weatherApiKey,
   mapGeo,
+  initialDelay = 0,
 }) {
   if (stateInterval) {
     clearInterval(stateInterval);
@@ -36,7 +37,11 @@ function createWeatherUpdateInterval({
   }
   if (weatherApiKey && mapGeo) {
     const interval = setInterval(cb, intervalTime);
-    cb();
+    if (initialDelay > 0) {
+      setTimeout(cb, initialDelay);
+    } else {
+      cb();
+    }
     stateIntervalSetter(interval);
   }
 }
@@ -61,20 +66,15 @@ const WeatherInfo = () => {
     darkMode,
     setSettingsMenuOpen,
     currentWeatherData,
-    updateSunriseSunset
+    updateSunriseSunset,
   } = useContext(AppContext);
 
-  const [
-    currentWeatherUpdateInterval,
-    setCurrentWeatherUpdateInterval,
-  ] = useState(null);
-  const [
-    hourlyWeatherUpdateInterval,
-    setHourlyWeatherUpdateInterval,
-  ] = useState(null);
-  const [dailyWeatherUpdateInterval, setDailyWeatherUpdateInterval] = useState(
-    null
-  );
+  const [currentWeatherUpdateInterval, setCurrentWeatherUpdateInterval] =
+    useState(null);
+  const [hourlyWeatherUpdateInterval, setHourlyWeatherUpdateInterval] =
+    useState(null);
+  const [dailyWeatherUpdateInterval, setDailyWeatherUpdateInterval] =
+    useState(null);
   const [err, setErr] = useState(null);
 
   const hourlyWeatherUpdateCb = useCallback(() => {
@@ -128,6 +128,7 @@ const WeatherInfo = () => {
       intervalTime: HOURLY_WEATHER_DATA_UPDATE_INTERVAL,
       weatherApiKey,
       mapGeo,
+      initialDelay: 2000, // delay by 2s
     });
     createWeatherUpdateInterval({
       stateInterval: dailyWeatherUpdateInterval,
@@ -136,6 +137,7 @@ const WeatherInfo = () => {
       intervalTime: DAILY_WEATHER_DATA_UPDATE_INTERVAL,
       weatherApiKey,
       mapGeo,
+      initialDelay: 4000, // delay by 4s
     });
     return () => {
       clearInterval(currentWeatherUpdateInterval);

@@ -9,6 +9,8 @@ import roundLocationOn from "@iconify/icons-ic/round-location-on";
 import roundLocationOff from "@iconify/icons-ic/round-location-off";
 import playFilledAlt from "@iconify/icons-carbon/play-filled-alt";
 import stopFilledAlt from "@iconify/icons-carbon/stop-filled-alt";
+import cloudIcon from "@iconify/icons-wi/cloudy";
+import rainIcon from "@iconify/icons-wi/rain";
 
 /**
  * Buttons group component
@@ -27,6 +29,10 @@ const ControlButtons = () => {
     toggleSettingsMenuOpen,
     settingsMenuOpen,
     mouseHide,
+    showCloudLayer,
+    toggleCloudLayer,
+    showRadarLayer,
+    toggleRadarLayer,
   } = useContext(AppContext);
 
   return (
@@ -48,6 +54,18 @@ const ControlButtons = () => {
         className={`${animateWeatherMap ? styles.buttonDown : ""}`}
       >
         <InlineIcon icon={animateWeatherMap ? stopFilledAlt : playFilledAlt} />
+      </div>
+      <div
+        onClick={toggleCloudLayer}
+        className={`${showCloudLayer ? styles.buttonDown : ""}`}
+      >
+        <InlineIcon icon={cloudIcon} />
+      </div>
+      <div
+        onClick={toggleRadarLayer}
+        className={`${showRadarLayer ? styles.buttonDown : ""}`}
+      >
+        <InlineIcon icon={rainIcon} />
       </div>
       <div onClick={() => setDarkMode(!darkMode)}>
         <InlineIcon icon={contrastIcon} />

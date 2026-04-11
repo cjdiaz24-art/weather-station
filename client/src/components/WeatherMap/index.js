@@ -32,6 +32,9 @@ const WeatherMap = ({ zoom, dark }) => {
     getMapApiKey,
     markerIsVisible,
     animateWeatherMap,
+    weatherApiKey,
+    showCloudLayer,
+    showRadarLayer
   } = useContext(AppContext);
   const mapRef = useRef();
 
@@ -45,6 +48,7 @@ const WeatherMap = ({ zoom, dark }) => {
   );
 
   const [mapTimestamps, setMapTimestamps] = useState(null);
+  const [mapHost, setMapHost] = useState(null);
   const [mapTimestamp, setMapTimestamp] = useState(null);
   const [currentMapTimestampIdx, setCurrentMapTimestampIdx] = useState(0);
 
@@ -63,10 +67,15 @@ const WeatherMap = ({ zoom, dark }) => {
     const updateTimeStamps = () => {
       getMapTimestamps()
         .then((res) => {
-          setMapTimestamps(res);
+          // console.log("[Map Debug] Radar metadata v2 retrieved:", res);
+          if (res && res.radar) {
+            setMapHost(res.host);
+            const frames = [...(res.radar.past || []), ...(res.radar.nowcast || [])];
+            setMapTimestamps(frames);
+          }
         })
         .catch((err) => {
-          console.log("err", err);
+          console.error("[Map Debug] Error fetching radar timestamps:", err);
         });
     };
 
@@ -92,10 +101,19 @@ const WeatherMap = ({ zoom, dark }) => {
   const { latitude, longitude } = browserGeo || {};
 
   useEffect(() => {
-    if (mapTimestamps) {
-      setMapTimestamp(mapTimestamps[currentMapTimestampIdx]);
+    if (mapTimestamps && mapTimestamps.length > 0) {
+      const frame = mapTimestamps[currentMapTimestampIdx];
+      const path = frame ? frame.path : null;
+      // console.log(`[Map Debug] Current radar frame path updated to: ${path} (index: ${currentMapTimestampIdx})`);
+      setMapTimestamp(path);
+
+      if (path && mapHost) {
+        // Log a real working example for Seattle at zoom 7
+        // const exampleUrl = `${mapHost}${path}/512/7/20/44/6/1_1.png`;
+        // console.log(`[Map Debug] Example working RainViewer URL (Seattle vicinity): ${exampleUrl}`);
+      }
     }
-  }, [currentMapTimestampIdx, mapTimestamps]);
+  }, [currentMapTimestampIdx, mapTimestamps, mapHost]);
 
   // cycle through weather maps when animated is enabled
   useEffect(() => {
@@ -149,15 +167,38 @@ const WeatherMap = ({ zoom, dark }) => {
         }/tiles/{z}/{x}/{y}?access_token={apiKey}`}
         apiKey={mapApiKey}
       />
-      {mapTimestamp ? (
+      {mapTimestamp && mapHost ? (
         <TileLayer
           attribution='<a href="https://www.rainviewer.com/">RainViewer</a>'
-          url={`https://tilecache.rainviewer.com/v2/radar/${mapTimestamp}/{size}/{z}/{x}/{y}/{color}/{smooth}_{snow}.png`}
+          url={`${mapHost}${mapTimestamp}/512/{z}/{x}/{y}/6/1_1.png`}
+          opacity={0.5}
+          maxNativeZoom={7}
+          maxZoom={20}
+        />
+      ) : null}
+      {showCloudLayer && weatherApiKey ? (
+        <TomorrowIoLayer 
+          field="cloudCover" 
+          apiKey={weatherApiKey} 
+          opacity={0.5}
+        />
+      ) : null}
+      {showRadarLayer && weatherApiKey ? (
+        <TomorrowIoLayer 
+          field="precipitationIntensity" 
+          apiKey={weatherApiKey} 
+          opacity={0.6}
+        />
+      ) : null}
+      {/* 
+        DEBUG LAYER: Enable this to verify that Tomorrow.io tiles are loading.
+        Temperature should be visible globally.
+      */}
+      {showCloudLayer && weatherApiKey ? (
+        <TomorrowIoLayer 
+          field="temperature" 
+          apiKey={weatherApiKey} 
           opacity={0.3}
-          size={512}
-          color={6} // https://www.rainviewer.com/api.html#colorSchemes
-          smooth={1}
-          snow={1}
         />
       ) : null}
       {markerIsVisible && markerPosition ? (
@@ -206,6 +247,31 @@ function hasVal(i) {
 }
 
 /**
+ * Tomorrow.io Map Layer
+ * 
+ * @param {Object} props
+ * @param {String} props.field field to display (e.g. cloudCover)
+ * @param {String} props.apiKey api key
+ * @param {Number} [props.opacity] opacity
+ * @returns {JSX.Element} Tomorrow.io Layer
+ */
+const TomorrowIoLayer = ({ field, apiKey, opacity = 0.5 }) => {
+  return (
+    <TileLayer
+      attribution='&amp;copy <a href="https://www.tomorrow.io/">Tomorrow.io</a>'
+      url={`https://api.tomorrow.io/v4/map/tile/{z}/{x}/{y}/${field}/now.png?apikey=${apiKey}`}
+      opacity={opacity}
+    />
+  );
+};
+
+TomorrowIoLayer.propTypes = {
+  field: PropTypes.string.isRequired,
+  apiKey: PropTypes.string.isRequired,
+  opacity: PropTypes.number,
+};
+
+/**
  * Get timestamps for weather map
  *
  * @returns {Promise} Promise of timestamps
@@ -213,7 +279,7 @@ function hasVal(i) {
 function getMapTimestamps() {
   return new Promise((resolve, reject) => {
     axios
-      .get("https://api.rainviewer.com/public/maps.json")
+      .get("/api/weather/radar-timestamps")
       .then((res) => {
         resolve(res.data);
       })

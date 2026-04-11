@@ -1,0 +1,297 @@
+/**
+ * Weather controller for handling weather API requests
+ */
+
+require("dotenv").config();
+
+const axios = require("axios");
+const config = require("./config");
+
+// Get API keys from environment variables
+const CLIMACELL_API_KEY = process.env.CLIMACELL_API_KEY;
+const MAPBOX_API_KEY = process.env.MAP_API_KEY;
+const REVERSE_GEO_API_KEY = process.env.REVERSE_GEO_API_KEY;
+
+// Check if API keys are available
+if (!CLIMACELL_API_KEY) {
+  console.warn(
+    "Warning: CLIMACELL_API_KEY not found in environment variables. Please add it to your .env file.",
+  );
+}
+
+if (!MAPBOX_API_KEY) {
+  console.warn(
+    "Warning: MAP_API_KEY not found in environment variables. Please add it to your .env file.",
+  );
+}
+
+if (!REVERSE_GEO_API_KEY) {
+  console.warn(
+    "Warning: REVERSE_GEO_API_KEY not found in environment variables. Please add it to your .env file.",
+  );
+}
+
+/**
+ * Fetch weather data from Tomorrow.io API
+ *
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+const fetchWeatherData = async (req, res) => {
+  try {
+    const { latitude, longitude } = req.body;
+
+    if (!latitude || !longitude) {
+      return res
+        .status(400)
+        .json({ error: "Latitude and longitude are required" });
+    }
+
+    if (!CLIMACELL_API_KEY) {
+      return res.status(500).json({ error: "Weather API key not configured" });
+    }
+
+    // Make request to Tomorrow.io API
+    const response = await axios.get(
+      `${config.tomorrowApiBase}?location=${latitude}%2C${longitude}&fields=temperature%2CprecipitationProbability%2CprecipitationIntensity%2CwindSpeed&timesteps=1h&apikey=${CLIMACELL_API_KEY}`,
+    );
+
+    res.json(response.data);
+  } catch (error) {
+    const status = error.response?.status || 500;
+    const errorData = error.response?.data || {
+      error: "Failed to fetch weather data",
+    };
+    console.error("Weather API error:", errorData);
+    res.status(status).json(errorData);
+  }
+};
+
+/**
+ * Fetch hourly weather data from Tomorrow.io API
+ *
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+const fetchHourlyWeatherData = async (req, res) => {
+  try {
+    const { latitude, longitude } = req.body;
+
+    if (!latitude || !longitude) {
+      return res
+        .status(400)
+        .json({ error: "Latitude and longitude are required" });
+    }
+
+    if (!CLIMACELL_API_KEY) {
+      return res.status(500).json({ error: "Weather API key not configured" });
+    }
+
+    // Make request to Tomorrow.io API
+    const endTime = new Date(
+      new Date().getTime() + 60 * 60 * 23 * 1000,
+    ).toISOString();
+
+    const response = await axios.get(
+      `${config.tomorrowApiBase}?location=${latitude}%2C${longitude}&fields=temperature%2CprecipitationProbability%2CprecipitationIntensity%2CwindSpeed&timesteps=1h&apikey=${CLIMACELL_API_KEY}&endTime=${endTime}`,
+    );
+
+    res.json(response.data);
+  } catch (error) {
+    const status = error.response?.status || 500;
+    const errorData = error.response?.data || {
+      error: "Failed to fetch hourly weather data",
+    };
+    console.error("Hourly weather API error:", errorData);
+    res.status(status).json(errorData);
+  }
+};
+
+/**
+ * Fetch daily weather data from Tomorrow.io API
+ *
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+const fetchDailyWeatherData = async (req, res) => {
+  try {
+    const { latitude, longitude } = req.body;
+
+    if (!latitude || !longitude) {
+      return res
+        .status(400)
+        .json({ error: "Latitude and longitude are required" });
+    }
+
+    if (!CLIMACELL_API_KEY) {
+      return res.status(500).json({ error: "Weather API key not configured" });
+    }
+
+    // Make request to Tomorrow.io API
+    const endTime = new Date(
+      new Date().getTime() + 4 * 60 * 60 * 24 * 1000,
+    ).toISOString();
+
+    const response = await axios.get(
+      `${config.tomorrowApiBase}?location=${latitude}%2C${longitude}&fields=temperature%2CprecipitationProbability%2CprecipitationIntensity%2CwindSpeed&timesteps=1d&apikey=${CLIMACELL_API_KEY}&endTime=${endTime}`,
+    );
+
+    res.json(response.data);
+  } catch (error) {
+    const status = error.response?.status || 500;
+    const errorData = error.response?.data || {
+      error: "Failed to fetch daily weather data",
+    };
+    console.error("Daily weather API error:", errorData);
+    res.status(status).json(errorData);
+  }
+};
+
+/**
+ * Fetch current weather data from Tomorrow.io API
+ *
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+const fetchCurrentWeatherData = async (req, res) => {
+  try {
+    const { latitude, longitude } = req.body;
+
+    if (!latitude || !longitude) {
+      return res
+        .status(400)
+        .json({ error: "Latitude and longitude are required" });
+    }
+
+    if (!CLIMACELL_API_KEY) {
+      return res.status(500).json({ error: "Weather API key not configured" });
+    }
+
+    // Make request to Tomorrow.io API (Realtime endpoint)
+    const response = await axios.get(
+      `${config.tomorrowRealtimeApiBase}?location=${latitude}%2C${longitude}&apikey=${CLIMACELL_API_KEY}`,
+    );
+
+    // DEBUG: Log the raw Tomorrow.io response to the server console
+    console.log(
+      "Tomorrow.io Realtime Response Structure:",
+      JSON.stringify(response.data, null, 2),
+    );
+
+    res.json(response.data);
+  } catch (error) {
+    const status = error.response?.status || 500;
+    const errorData = error.response?.data || {
+      error: "Failed to fetch current weather data",
+    };
+    console.error("Current weather API error:", errorData);
+    res.status(status).json(errorData);
+  }
+};
+
+/**
+ * Fetch sunrise/sunset data (Proxy)
+ *
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+const fetchSunriseSunset = async (req, res) => {
+  try {
+    const { latitude, longitude } = req.query;
+
+    if (!latitude || !longitude) {
+      return res
+        .status(400)
+        .json({ error: "Latitude and longitude are required" });
+    }
+
+    const response = await axios.get(
+      `${config.sunriseSunsetApiBase}?lat=${latitude}&lng=${longitude}&formatted=0`,
+    );
+
+    res.json(response.data);
+  } catch (error) {
+    console.error("Sunrise/Sunset API error:", error.message);
+    res.status(500).json({ error: "Failed to fetch sunrise/sunset data" });
+  }
+};
+
+/**
+ * Fetch reverse geocode data from LocationIQ (Proxy)
+ *
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+const fetchReverseGeocode = async (req, res) => {
+  try {
+    const { latitude, longitude } = req.query;
+
+    if (!latitude || !longitude) {
+      return res
+        .status(400)
+        .json({ error: "Latitude and longitude are required" });
+    }
+
+    if (!REVERSE_GEO_API_KEY) {
+      return res
+        .status(500)
+        .json({ error: "Reverse Geocode API key not configured" });
+    }
+
+    const response = await axios.get(
+      `${config.locationIqApiBase}?key=${REVERSE_GEO_API_KEY}&lat=${latitude}&lon=${longitude}&format=json`,
+    );
+
+    res.json(response.data);
+  } catch (error) {
+    console.error(
+      "Reverse Geocode API error:",
+      error.response?.data || error.message,
+    );
+    const status = error.response?.status || 500;
+    res
+      .status(status)
+      .json(
+        error.response?.data || {
+          error: "Failed to fetch reverse geocode data",
+        },
+      );
+  }
+};
+
+/**
+ * Fetch radar timestamps from RainViewer (Proxy)
+ *
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+const fetchRadarTimestamps = async (req, res) => {
+  try {
+    const response = await axios.get(config.rainViewerMapsUrl);
+    const data = response.data;
+    
+    // Log latest radar path to terminal for debugging
+    /*
+    if (data && data.host && data.radar && data.radar.past && data.radar.past.length > 0) {
+      const latest = data.radar.past[data.radar.past.length - 1];
+      console.log(`[Radar Debug] Latest RainViewer Base URL: ${data.host}${latest.path}`);
+      console.log(`[Radar Debug] Seattle Example Tile: ${data.host}${latest.path}/512/7/20/44/6/1_1.png`);
+    }
+    */
+    
+    res.json(data);
+  } catch (error) {
+    console.error("Radar timestamps API error:", error.message);
+    res.status(500).json({ error: "Failed to fetch radar timestamps" });
+  }
+};
+
+module.exports = {
+  fetchWeatherData,
+  fetchHourlyWeatherData,
+  fetchDailyWeatherData,
+  fetchCurrentWeatherData,
+  fetchSunriseSunset,
+  fetchReverseGeocode,
+  fetchRadarTimestamps,
+};

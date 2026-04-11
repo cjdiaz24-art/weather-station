@@ -3,6 +3,12 @@ import { getSettings } from "~/settings";
 import PropTypes from "prop-types";
 import { getCoordsFromApi } from "~/services/geolocation";
 import axios from "axios";
+import { 
+  fetchHourlyWeatherData,
+  fetchDailyWeatherData,
+  fetchCurrentWeatherData,
+  fetchSunriseSunsetData
+} from "~/services/weatherService";
 
 export const AppContext = createContext();
 
@@ -20,8 +26,8 @@ const MOUSE_HIDE_STORAGE_KEY = "mouseHide";
  * @returns {JSX.Element} Context provider
  */
 export function AppContextProvider({ children }) {
-  const [weatherApiKey, setWeatherApiKey] = useState(null);
   const [mapApiKey, setMapApiKey] = useState(null);
+  const [weatherApiKey, setWeatherApiKey] = useState(null);
   const [reverseGeoApiKey, setReverseGeoApiKey] = useState(null);
   const [browserGeo, setBrowserGeo] = useState(null);
   const [mapGeo, setMapGeo] = useState(null);
@@ -50,6 +56,8 @@ export function AppContextProvider({ children }) {
   const [mouseHide, setMouseHide] = useState(false);
   const [sunriseTime, setSunriseTime] = useState(null);
   const [sunsetTime, setSunsetTime] = useState(null);
+  const [showCloudLayer, setShowCloudLayer] = useState(true);
+  const [showRadarLayer, setShowRadarLayer] = useState(true);
 
   /**
    * Save mouse hide state
@@ -229,28 +237,6 @@ export function AppContextProvider({ children }) {
   }
 
   /**
-   * Retrieves weather API key and sets it
-   *
-   * @returns {Promise} Weather API Key
-   */
-  function getWeatherApiKey() {
-    return new Promise((resolve, reject) => {
-      getSettings()
-        .then((res) => {
-          if (!res || (res && !res.weatherApiKey)) {
-            setSettingsMenuOpen(true);
-            return reject("Weather API key missing");
-          }
-          setWeatherApiKey(res && res.weatherApiKey ? res.weatherApiKey : null);
-          resolve();
-        })
-        .catch((err) => {
-          reject(err);
-        });
-    });
-  }
-
-  /**
    * Retrieves map API key and sets it
    *
    * @returns {Promise} Weather API Key
@@ -264,6 +250,27 @@ export function AppContextProvider({ children }) {
             return reject("Map API key missing!");
           }
           setMapApiKey(res && res.mapApiKey ? res.mapApiKey : null);
+          resolve();
+        })
+        .catch((err) => {
+          reject(err);
+        });
+    });
+  }
+
+  /**
+   * Retrieves weather API key and sets it
+   *
+   * @returns {Promise} Weather API Key
+   */
+  function getWeatherApiKey() {
+    return new Promise((resolve, reject) => {
+      getSettings()
+        .then((res) => {
+          if (!res || (res && !res.weatherApiKey)) {
+            return reject("Weather API key missing!");
+          }
+          setWeatherApiKey(res && res.weatherApiKey ? res.weatherApiKey : null);
           resolve();
         })
         .catch((err) => {
@@ -307,38 +314,15 @@ export function AppContextProvider({ children }) {
   function updateHourlyWeatherData(coords) {
     setHourlyWeatherDataErr(null);
     setHourlyWeatherDataErrMsg(null);
-    const { latitude, longitude } = coords;
-    const fields = [
-      "temperature",
-      "precipitationProbability",
-      "precipitationIntensity",
-      "windSpeed",
-    ].join("%2c");
-
-    const endTime = new Date(
-      new Date().getTime() + 60 * 60 * 23 * 1000
-    ).toISOString();
-
+    
     return new Promise((resolve, reject) => {
       if (!coords) {
         setHourlyWeatherDataErr(true);
         return reject("No coords");
       }
-      if (!weatherApiKey) {
-        setHourlyWeatherDataErr(true);
-        setSettingsMenuOpen(true);
-        return reject("Missing weather API key");
-      }
-
-      axios
-        .get(
-          `https://data.climacell.co/v4/timelines?location=${latitude}%2C${longitude}&fields=${fields}&timesteps=1h&apikey=${weatherApiKey}&endTime=${endTime}`
-        )
-        .then((res) => {
-          if (!res) {
-            return reject({ message: "No response" });
-          }
-          const { data } = res;
+      
+      fetchHourlyWeatherData(coords)
+        .then((data) => {
           setHourlyWeatherData(data);
           resolve(data);
         })
@@ -347,7 +331,6 @@ export function AppContextProvider({ children }) {
           if (err && err.message) {
             setHourlyWeatherDataErrMsg(err.message);
           }
-
           reject(err);
         });
     });
@@ -365,37 +348,15 @@ export function AppContextProvider({ children }) {
   function updateDailyWeatherData(coords) {
     setDailyWeatherDataErr(null);
     setDailyWeatherDataErrMsg(null);
-    const { latitude, longitude } = coords;
-    const fields = [
-      "temperature",
-      "precipitationProbability",
-      "precipitationIntensity",
-      "windSpeed",
-    ].join("%2c");
-
-    const endTime = new Date(
-      new Date().getTime() + 4 * 60 * 60 * 24 * 1000
-    ).toISOString();
-
+    
     return new Promise((resolve, reject) => {
       if (!coords) {
         setDailyWeatherDataErr(true);
         return reject("No coords");
       }
-      if (!weatherApiKey) {
-        setDailyWeatherDataErr(true);
-        setSettingsMenuOpen(true);
-        return reject("Missing weather API key");
-      }
-      axios
-        .get(
-          `https://data.climacell.co/v4/timelines?location=${latitude}%2C${longitude}&fields=${fields}&timesteps=1d&apikey=${weatherApiKey}&endTime=${endTime}`
-        )
-        .then((res) => {
-          if (!res) {
-            return reject({ message: "No response" });
-          }
-          const { data } = res;
+      
+      fetchDailyWeatherData(coords)
+        .then((data) => {
           setDailyWeatherData(data);
           resolve(data);
         })
@@ -416,14 +377,10 @@ export function AppContextProvider({ children }) {
         setSunsetTime(null);
         return reject("No coords");
       }
-      const { latitude, longitude } = coords;
-
-      axios
-        .get(
-          `https://api.sunrise-sunset.org/json?lat=${latitude}&lng=${longitude}&formatted=0`
-        )
-        .then((res) => {
-          const { results } = res?.data;
+      
+      fetchSunriseSunsetData(coords)
+        .then((data) => {
+          const { results } = data;
           if (results) {
             const { sunrise, sunset } = results;
             setSunriseTime(sunrise);
@@ -454,33 +411,14 @@ export function AppContextProvider({ children }) {
   function updateCurrentWeatherData(coords) {
     setCurrentWeatherDataErr(null);
     setCurrentWeatherDataErrMsg(null);
-    const { latitude, longitude } = coords;
 
-    const fields = [
-      "temperature",
-      "humidity",
-      "windSpeed",
-      "precipitationIntensity",
-      "precipitationType",
-      "precipitationProbability",
-      "cloudCover",
-      "weatherCode",
-    ].join("%2c");
     return new Promise((resolve, reject) => {
       if (!coords) {
         setCurrentWeatherDataErr(true);
         return reject("No coords");
       }
-      if (!weatherApiKey) {
-        setCurrentWeatherDataErr(true);
-        setSettingsMenuOpen(true);
-        return reject("Missing weather API key");
-      }
 
-      axios
-        .get(
-          `https://data.climacell.co/v4/timelines?location=${latitude}%2C${longitude}&fields=${fields}&timesteps=current&apikey=${weatherApiKey}`
-        )
+      fetchCurrentWeatherData(coords)
         .then((res) => {
           if (!res) {
             return reject({ message: "No response" });
@@ -521,6 +459,20 @@ export function AppContextProvider({ children }) {
   }
 
   /**
+   * Toggles the cloud layer on the map
+   */
+  function toggleCloudLayer() {
+    setShowCloudLayer(!showCloudLayer);
+  }
+
+  /**
+   * Toggles the radar layer on the map
+   */
+  function toggleRadarLayer() {
+    setShowRadarLayer(!showRadarLayer);
+  }
+
+  /**
    * Saves settings to `settings.json`
    *
    * @param {Object} settings
@@ -556,10 +508,10 @@ export function AppContextProvider({ children }) {
   }
 
   const defaultContext = {
-    weatherApiKey,
-    getWeatherApiKey,
     reverseGeoApiKey,
     getReverseGeoApiKey,
+    weatherApiKey,
+    getWeatherApiKey,
     mapApiKey,
     getMapApiKey,
     browserGeo,
@@ -609,6 +561,10 @@ export function AppContextProvider({ children }) {
     updateSunriseSunset,
     sunriseTime,
     sunsetTime,
+    showCloudLayer,
+    toggleCloudLayer,
+    showRadarLayer,
+    toggleRadarLayer,
   };
 
   return (
