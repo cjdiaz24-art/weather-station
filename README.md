@@ -53,6 +53,8 @@ Edit the `.env` file with your credentials:
 - `CLIMACELL_API_KEY`: Get from [Tomorrow.io](https://app.tomorrow.io/)
 - `MAP_API_KEY`: Get from [Mapbox](https://www.mapbox.com/)
 - `REVERSE_GEO_API_KEY`: Get from [LocationIQ](https://locationiq.com/)
+- `DEFAULT_LAT`: The starting latitude for your weather station (e.g., `26.133969`)
+- `DEFAULT_LON`: The starting longitude for your weather station (e.g., `-80.113100`)
 
 You can also initialize your settings by copying the settings example:
 
