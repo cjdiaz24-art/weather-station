@@ -1,13 +1,13 @@
 {
-  "name": "pi-weather-station",
+  "name": "weather-station",
   "version": "2.0.0",
-  "description": "A weather station designed for the Raspberry Pi 7 inch touchscreen",
+  "description": "An updated version of the Pi Weather Station from Sean Riggs",
   "main": "index.js",
   "scripts": {
     "test": "jest",
     "start": "node ./server/index.js"
   },
-  "author": "Eric Lewin",
+  "author": "Chris Diaz",
   "license": "MIT",
   "dependencies": {
     "axios": "^1.15.0",
