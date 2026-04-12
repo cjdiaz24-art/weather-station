@@ -1,5 +1,7 @@
 # Pi Weather Station
 
+Based on the work of [Eric Lewin](https://github.com/elewin/pi-weather-station) and [Sean Riggs](https://github.com/seanriggs/pi-weather-station). This application is building on what they started.
+
 A modern, responsive weather station application designed specifically for the Raspberry Pi with a 7-inch touchscreen. It provides real-time weather data, hourly/daily forecasts, and interactive radar maps.
 
 ## Features
@@ -21,7 +23,7 @@ Ensure you have [Node.js](https://nodejs.org/) (v14 or later) and `npm` installe
 ### 2. Clone the Repository
 
 ```bash
-git clone https://github.com/cjdiaz24/weather-station.git
+git clone https://gitlab.com/cjdiaz24/weather-station.git
 cd weather-station
 ```
 
@@ -50,6 +52,7 @@ cp .env.example .env
 ```
 
 Edit the `.env` file with your credentials:
+
 - `CLIMACELL_API_KEY`: Get from [Tomorrow.io](https://app.tomorrow.io/)
 - `MAP_API_KEY`: Get from [Mapbox](https://www.mapbox.com/)
 - `REVERSE_GEO_API_KEY`: Get from [LocationIQ](https://locationiq.com/)
@@ -90,21 +93,21 @@ The backend server acts as a proxy to handle external API requests securely and 
 
 ### Local Server Endpoints
 
-| Endpoint | Method | Description |
-| :--- | :--- | :--- |
-| `/settings` | `GET` | Retrieve the current application settings. |
-| `/settings` | `POST` | Create a new settings file. |
-| `/settings` | `PUT` | Replace the entire settings configuration. |
-| `/setting` | `PATCH` | Update a specific setting field. |
-| `/setting` | `DELETE` | Remove a setting field. |
-| `/geolocation` | `GET` | Get current IP-based coordinates. |
-| `/api/weather` | `POST` | Fetch base weather data (requires lat/lon in body). |
-| `/api/weather/hourly` | `POST` | Fetch hourly forecast data. |
-| `/api/weather/daily` | `POST` | Fetch daily forecast data. |
-| `/api/weather/current` | `POST` | Fetch realtime weather data. |
-| `/api/weather/sunrise-sunset` | `GET` | Proxy for sunrise and sunset times. |
-| `/api/weather/reverse-geocode` | `GET` | Proxy for reverse geocoding services. |
-| `/api/weather/radar-timestamps` | `GET` | Fetch latest radar map timestamps from RainViewer. |
+| Endpoint                        | Method   | Description                                         |
+| :------------------------------ | :------- | :-------------------------------------------------- |
+| `/settings`                     | `GET`    | Retrieve the current application settings.          |
+| `/settings`                     | `POST`   | Create a new settings file.                         |
+| `/settings`                     | `PUT`    | Replace the entire settings configuration.          |
+| `/setting`                      | `PATCH`  | Update a specific setting field.                    |
+| `/setting`                      | `DELETE` | Remove a setting field.                             |
+| `/geolocation`                  | `GET`    | Get current IP-based coordinates.                   |
+| `/api/weather`                  | `POST`   | Fetch base weather data (requires lat/lon in body). |
+| `/api/weather/hourly`           | `POST`   | Fetch hourly forecast data.                         |
+| `/api/weather/daily`            | `POST`   | Fetch daily forecast data.                          |
+| `/api/weather/current`          | `POST`   | Fetch realtime weather data.                        |
+| `/api/weather/sunrise-sunset`   | `GET`    | Proxy for sunrise and sunset times.                 |
+| `/api/weather/reverse-geocode`  | `GET`    | Proxy for reverse geocoding services.               |
+| `/api/weather/radar-timestamps` | `GET`    | Fetch latest radar map timestamps from RainViewer.  |
 
 ### External APIs Used
 
