@@ -14,7 +14,7 @@ A modern, responsive weather station application designed specifically for the R
 
 ## Installation
 
-Follow these steps to set up the weather station on your device:
+Follow these steps to set up the weather station on your device. For production deployment, kiosk mode, and update instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### 1. Prerequisites
 
