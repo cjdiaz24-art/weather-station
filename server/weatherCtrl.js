@@ -33,6 +33,7 @@ if (!REVERSE_GEO_API_KEY) {
 
 // Cache store to limit API requests
 const cache = new Map();
+const pendingRequests = new Map();
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes in milliseconds
 
 /**
@@ -45,17 +46,35 @@ const CACHE_TTL = 30 * 60 * 1000; // 30 minutes in milliseconds
  */
 const getCachedOrFetch = async (key, fetchFn, force = false) => {
   const now = Date.now();
+  
+  // 1. Check if we have a valid cached version
   const cached = cache.get(key);
-
   if (!force && cached && now - cached.timestamp < CACHE_TTL) {
     console.log(`[Cache] Serving ${key} from cache`);
     return cached.data;
   }
 
+  // 2. Check if a request for this key is already in flight
+  if (pendingRequests.has(key)) {
+    console.log(`[Cache] Request for ${key} already in flight, waiting...`);
+    return pendingRequests.get(key);
+  }
+
+  // 3. Start a new request and track it
   console.log(`[Cache] Fetching fresh data for ${key}`);
-  const data = await fetchFn();
-  cache.set(key, { data, timestamp: now });
-  return data;
+  const requestPromise = fetchFn()
+    .then((data) => {
+      cache.set(key, { data, timestamp: Date.now() });
+      pendingRequests.delete(key);
+      return data;
+    })
+    .catch((err) => {
+      pendingRequests.delete(key);
+      throw err;
+    });
+
+  pendingRequests.set(key, requestPromise);
+  return requestPromise;
 };
 
 /**

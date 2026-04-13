@@ -129,7 +129,7 @@ const WeatherInfo = () => {
       intervalTime: HOURLY_WEATHER_DATA_UPDATE_INTERVAL,
       weatherApiKey,
       mapGeo,
-      initialDelay: 2000, // delay by 2s
+      initialDelay: 5000, // delay by 5s
     });
     createWeatherUpdateInterval({
       stateInterval: dailyWeatherUpdateInterval,
@@ -138,7 +138,7 @@ const WeatherInfo = () => {
       intervalTime: DAILY_WEATHER_DATA_UPDATE_INTERVAL,
       weatherApiKey,
       mapGeo,
-      initialDelay: 4000, // delay by 4s
+      initialDelay: 10000, // delay by 10s
     });
     return () => {
       clearInterval(currentWeatherUpdateInterval);

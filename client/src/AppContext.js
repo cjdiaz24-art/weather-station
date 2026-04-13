@@ -182,6 +182,11 @@ export function AppContextProvider({ children }) {
    * @param {String} coords.longitude
    */
   function setMapPosition(coords) {
+    if (coords && mapGeo &&
+        coords.latitude === mapGeo.latitude &&
+        coords.longitude === mapGeo.longitude) {
+      return;
+    }
     updateCurrentWeatherData(coords);
     updateHourlyWeatherData(coords);
     updateDailyWeatherData(coords);
@@ -212,7 +217,11 @@ export function AppContextProvider({ children }) {
               longitude: parseFloat(startingLon),
             };
             setBrowserGeo(latLon);
-            setMapGeo(latLon); //Set initial map coords to custom lat/lon
+            if (!mapGeo || 
+                latLon.latitude !== mapGeo.latitude || 
+                latLon.longitude !== mapGeo.longitude) {
+              setMapGeo(latLon); //Set initial map coords to custom lat/lon
+            }
             resolve(latLon);
           } else {
             getCoordsFromApi()
@@ -221,8 +230,13 @@ export function AppContextProvider({ children }) {
                   return reject("Could not get browser geolocation data");
                 }
                 const { latitude, longitude } = res;
-                setBrowserGeo({ latitude, longitude });
-                setMapGeo({ latitude, longitude }); //Set initial map coords to browser geolocation
+                const latLon = { latitude, longitude };
+                setBrowserGeo(latLon);
+                if (!mapGeo ||
+                    latLon.latitude !== mapGeo.latitude ||
+                    latLon.longitude !== mapGeo.longitude) {
+                  setMapGeo(latLon); //Set initial map coords to browser geolocation
+                }
                 resolve(res);
               })
               .catch((err) => {
