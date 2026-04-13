@@ -26,7 +26,7 @@ const App = () => {
     getCustomLatLon();
     getBrowserGeo();
     loadStoredData();
-  }, [getBrowserGeo, getCustomLatLon, loadStoredData]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div

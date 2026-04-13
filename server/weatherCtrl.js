@@ -36,15 +36,53 @@ const cache = new Map();
 const pendingRequests = new Map();
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes in milliseconds
 
+// API Call Tracking
+let apiCallCounter = {
+  total: 0,
+  current: 0,
+  hourly: 0,
+  daily: 0,
+  lastReset: new Date().toLocaleDateString(),
+};
+
+/**
+ * Increment and log API call usage
+ * @param {String} type One of 'current', 'hourly', 'daily'
+ */
+const trackApiCall = (type) => {
+  const today = new Date().toLocaleDateString();
+  
+  // Reset daily counter if it's a new day
+  if (apiCallCounter.lastReset !== today) {
+    console.log(`[Usage] New day detected (${today}). Resetting API counter.`);
+    apiCallCounter = {
+      total: 0,
+      current: 0,
+      hourly: 0,
+      daily: 0,
+      lastReset: today,
+    };
+  }
+
+  apiCallCounter.total++;
+  apiCallCounter[type]++;
+
+  console.log(`[Usage] API Call (${type}). Total today: ${apiCallCounter.total}/50`);
+  if (apiCallCounter.total >= 45) {
+    console.warn(`[Usage] WARNING: Approaching Tomorrow.io free tier limit (45/50 used)`);
+  }
+};
+
 /**
  * Get data from cache or fetch from API
  * 
  * @param {String} key Cache key
  * @param {Function} fetchFn Function to fetch fresh data
  * @param {Boolean} force Force skip cache
+ * @param {String} type Request type for tracking
  * @returns {Promise<Object>} Data
  */
-const getCachedOrFetch = async (key, fetchFn, force = false) => {
+const getCachedOrFetch = async (key, fetchFn, force = false, type = "unknown") => {
   const now = Date.now();
   
   // 1. Check if we have a valid cached version
@@ -66,6 +104,12 @@ const getCachedOrFetch = async (key, fetchFn, force = false) => {
     .then((data) => {
       cache.set(key, { data, timestamp: Date.now() });
       pendingRequests.delete(key);
+      
+      // Track successful call
+      if (['current', 'hourly', 'daily'].includes(type)) {
+        trackApiCall(type);
+      }
+      
       return data;
     })
     .catch((err) => {
@@ -106,16 +150,19 @@ const fetchWeatherData = async (req, res) => {
         );
         return response.data;
       },
-      force
+      force,
+      "hourly" // This endpoint is used for both general weather and hourly
     );
 
     res.json(data);
   } catch (error) {
     const status = error.response?.status || 500;
+    const timestamp = new Date().toLocaleString();
     const errorData = error.response?.data || {
       error: "Failed to fetch weather data",
     };
-    console.error("Weather API error:", errorData);
+    errorData.timestamp = timestamp;
+    console.error(`[${timestamp}] Weather API error:`, errorData);
     res.status(status).json(errorData);
   }
 };
@@ -153,16 +200,19 @@ const fetchHourlyWeatherData = async (req, res) => {
         );
         return response.data;
       },
-      force
+      force,
+      "hourly"
     );
 
     res.json(data);
   } catch (error) {
     const status = error.response?.status || 500;
+    const timestamp = new Date().toLocaleString();
     const errorData = error.response?.data || {
       error: "Failed to fetch hourly weather data",
     };
-    console.error("Hourly weather API error:", errorData);
+    errorData.timestamp = timestamp;
+    console.error(`[${timestamp}] Hourly weather API error:`, errorData);
     res.status(status).json(errorData);
   }
 };
@@ -200,16 +250,19 @@ const fetchDailyWeatherData = async (req, res) => {
         );
         return response.data;
       },
-      force
+      force,
+      "daily"
     );
 
     res.json(data);
   } catch (error) {
     const status = error.response?.status || 500;
+    const timestamp = new Date().toLocaleString();
     const errorData = error.response?.data || {
       error: "Failed to fetch daily weather data",
     };
-    console.error("Daily weather API error:", errorData);
+    errorData.timestamp = timestamp;
+    console.error(`[${timestamp}] Daily weather API error:`, errorData);
     res.status(status).json(errorData);
   }
 };
@@ -243,16 +296,19 @@ const fetchCurrentWeatherData = async (req, res) => {
         );
         return response.data;
       },
-      force
+      force,
+      "current"
     );
 
     res.json(data);
   } catch (error) {
     const status = error.response?.status || 500;
+    const timestamp = new Date().toLocaleString();
     const errorData = error.response?.data || {
       error: "Failed to fetch current weather data",
     };
-    console.error("Current weather API error:", errorData);
+    errorData.timestamp = timestamp;
+    console.error(`[${timestamp}] Current weather API error:`, errorData);
     res.status(status).json(errorData);
   }
 };
@@ -279,8 +335,12 @@ const fetchSunriseSunset = async (req, res) => {
 
     res.json(response.data);
   } catch (error) {
-    console.error("Sunrise/Sunset API error:", error.message);
-    res.status(500).json({ error: "Failed to fetch sunrise/sunset data" });
+    const timestamp = new Date().toLocaleString();
+    console.error(`[${timestamp}] Sunrise/Sunset API error:`, error.message);
+    res.status(500).json({ 
+      error: "Failed to fetch sunrise/sunset data",
+      timestamp: timestamp
+    });
   }
 };
 
@@ -312,18 +372,14 @@ const fetchReverseGeocode = async (req, res) => {
 
     res.json(response.data);
   } catch (error) {
-    console.error(
-      "Reverse Geocode API error:",
-      error.response?.data || error.message,
-    );
+    const timestamp = new Date().toLocaleString();
     const status = error.response?.status || 500;
-    res
-      .status(status)
-      .json(
-        error.response?.data || {
-          error: "Failed to fetch reverse geocode data",
-        },
-      );
+    const errorData = error.response?.data || {
+      error: "Failed to fetch reverse geocode data",
+    };
+    errorData.timestamp = timestamp;
+    console.error(`[${timestamp}] Reverse Geocode API error:`, errorData);
+    res.status(status).json(errorData);
   }
 };
 

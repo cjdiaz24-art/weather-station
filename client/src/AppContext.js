@@ -1,4 +1,4 @@
-import React, { createContext, useState } from "react";
+import React, { createContext, useState, useCallback, useMemo } from "react";
 import { getSettings } from "~/settings";
 import PropTypes from "prop-types";
 import { getCoordsFromApi } from "~/services/geolocation";
@@ -64,7 +64,7 @@ export function AppContextProvider({ children }) {
    *
    * @param {Boolean} newVal
    */
-  function saveMouseHide(newVal) {
+  const saveMouseHide = useCallback((newVal) => {
     let newState;
     try {
       newState = JSON.parse(newVal);
@@ -74,49 +74,34 @@ export function AppContextProvider({ children }) {
     }
     setMouseHide(newState);
     window.localStorage.setItem(MOUSE_HIDE_STORAGE_KEY, newState);
-  }
+  }, []);
 
   /**
    * Save clock time
    *
    * @param {String} newVal `12` or `24`
    */
-  function saveClockTime(newVal) {
+  const saveClockTime = useCallback((newVal) => {
     setClockTime(newVal);
     window.localStorage.setItem(CLOCK_UNIT_STORAGE_KEY, newVal);
-  }
+  }, []);
 
-  /**
-   * Save temp unit
-   *
-   * @param {String} newVal `f` or `c`
-   */
-  function saveTempUnit(newVal) {
+  const saveTempUnit = useCallback((newVal) => {
     setTempUnit(newVal);
     window.localStorage.setItem(TEMP_UNIT_STORAGE_KEY, newVal);
-  }
+  }, []);
 
-  /**
-   * Save speed unit
-   *
-   * @param {String} newVal `mph` or `ms`
-   */
-  function saveSpeedUnit(newVal) {
+  const saveSpeedUnit = useCallback((newVal) => {
     setSpeedUnit(newVal);
     window.localStorage.setItem(SPEED_UNIT_STORAGE_KEY, newVal);
-  }
+  }, []);
 
-  /**
-   * Save length unit
-   *
-   * @param {String} newVal  `in` or `mm`
-   */
-  function saveLengthUnit(newVal) {
+  const saveLengthUnit = useCallback((newVal) => {
     setLengthUnit(newVal);
     window.localStorage.setItem(LENGTH_UNIT_STORAGE_KEY, newVal);
-  }
+  }, []);
 
-  function loadStoredData() {
+  const loadStoredData = useCallback(() => {
     const temp = window.localStorage.getItem(TEMP_UNIT_STORAGE_KEY);
     const speed = window.localStorage.getItem(SPEED_UNIT_STORAGE_KEY);
     const length = window.localStorage.getItem(LENGTH_UNIT_STORAGE_KEY);
@@ -144,7 +129,7 @@ export function AppContextProvider({ children }) {
     if (clock) {
       setClockTime(clock);
     }
-  }
+  }, []);
 
   /**
    * Set custom starting lat/lon
@@ -152,7 +137,7 @@ export function AppContextProvider({ children }) {
    * @returns {Promise} lat/lon
    * @private
    */
-  function getCustomLatLon() {
+  const getCustomLatLon = useCallback(() => {
     return new Promise((resolve, reject) => {
       getSettings()
         .then((res) => {
@@ -172,7 +157,7 @@ export function AppContextProvider({ children }) {
           reject(err);
         });
     });
-  }
+  }, []);
 
   /**
    * Set the map to a given position
@@ -181,7 +166,7 @@ export function AppContextProvider({ children }) {
    * @param {String} coords.latitude
    * @param {String} coords.longitude
    */
-  function setMapPosition(coords) {
+  const setMapPosition = useCallback((coords) => {
     if (coords && mapGeo &&
         coords.latitude === mapGeo.latitude &&
         coords.longitude === mapGeo.longitude) {
@@ -192,25 +177,26 @@ export function AppContextProvider({ children }) {
     updateDailyWeatherData(coords);
     setMapGeo(coords);
     setPanToCoords(coords);
-  }
+  }, [mapGeo, updateCurrentWeatherData, updateHourlyWeatherData, updateDailyWeatherData]); // Satisfy deps
 
-  /**
-   * Return the map position to browser geolocation coordinates
-   */
-  function resetMapPosition() {
-    setMapPosition(browserGeo);
-  }
+  const resetMapPosition = useCallback(() => {
+    if (browserGeo) {
+      setMapPosition(browserGeo);
+    }
+  }, [browserGeo, setMapPosition]);
 
   /**
    * Gets geolocation and sets it, unless custom starting coordinates are provided.
    *
    * @returns {Object} coords
    */
-  function getBrowserGeo() {
+  const getBrowserGeo = useCallback(() => {
     return new Promise((resolve, reject) => {
       getCustomLatLon()
         .then((res) => {
-          const { startingLat, startingLon } = res;
+          const startingLat = res?.startingLat;
+          const startingLon = res?.startingLon;
+
           if (startingLat && startingLon) {
             const latLon = {
               latitude: parseFloat(startingLat),
@@ -248,14 +234,14 @@ export function AppContextProvider({ children }) {
           console.log("err!", err);
         });
     });
-  }
+  }, [getCustomLatLon, mapGeo]);
 
   /**
    * Retrieves map API key and sets it
    *
    * @returns {Promise} Weather API Key
    */
-  function getMapApiKey() {
+  const getMapApiKey = useCallback(() => {
     return new Promise((resolve, reject) => {
       getSettings()
         .then((res) => {
@@ -270,14 +256,9 @@ export function AppContextProvider({ children }) {
           reject(err);
         });
     });
-  }
+  }, []);
 
-  /**
-   * Retrieves weather API key and sets it
-   *
-   * @returns {Promise} Weather API Key
-   */
-  function getWeatherApiKey() {
+  const getWeatherApiKey = useCallback(() => {
     return new Promise((resolve, reject) => {
       getSettings()
         .then((res) => {
@@ -291,14 +272,9 @@ export function AppContextProvider({ children }) {
           reject(err);
         });
     });
-  }
+  }, []);
 
-  /**
-   * Retrieves reverse geolocation API key and sets it
-   *
-   * @returns {Promise} Weather API Key
-   */
-  function getReverseGeoApiKey() {
+  const getReverseGeoApiKey = useCallback(() => {
     return new Promise((resolve, reject) => {
       getSettings()
         .then((res) => {
@@ -314,118 +290,9 @@ export function AppContextProvider({ children }) {
           reject(err);
         });
     });
-  }
+  }, []);
 
-  /**
-   * Updates hourly weather data
-   *
-   * @param {Object} coords
-   * @param {Number} coords.latitude latitude
-   * @param {Number} coords.longitude longitude
-   * @param {Boolean} [force] force refresh
-   *
-   * @returns {Promise} hourly weather data
-   */
-  function updateHourlyWeatherData(coords, force = false) {
-    setHourlyWeatherDataErr(null);
-    setHourlyWeatherDataErrMsg(null);
-    
-    return new Promise((resolve, reject) => {
-      if (!coords) {
-        setHourlyWeatherDataErr(true);
-        return reject("No coords");
-      }
-      
-      fetchHourlyWeatherData(coords, force)
-        .then((data) => {
-          setHourlyWeatherData(data);
-          resolve(data);
-        })
-        .catch((err) => {
-          setHourlyWeatherDataErr(true);
-          if (err && err.message) {
-            setHourlyWeatherDataErrMsg(err.message);
-          }
-          reject(err);
-        });
-    });
-  }
-
-  /**
-   * Updates daily  weather data
-   *
-   * @param {Object} coords
-   * @param {Number} coords.latitude latitude
-   * @param {Number} coords.longitude longitude
-   * @param {Boolean} [force] force refresh
-   *
-   * @returns {Promise} daily weather data
-   */
-  function updateDailyWeatherData(coords, force = false) {
-    setDailyWeatherDataErr(null);
-    setDailyWeatherDataErrMsg(null);
-    
-    return new Promise((resolve, reject) => {
-      if (!coords) {
-        setDailyWeatherDataErr(true);
-        return reject("No coords");
-      }
-      
-      fetchDailyWeatherData(coords, force)
-        .then((data) => {
-          setDailyWeatherData(data);
-          resolve(data);
-        })
-        .catch((err) => {
-          setDailyWeatherDataErr(true);
-          if (err && err.message) {
-            setDailyWeatherDataErrMsg(err.message);
-          }
-          reject(err);
-        });
-    });
-  }
-
-  function updateSunriseSunset(coords) {
-    return new Promise((resolve, reject) => {
-      if (!coords) {
-        setSunriseTime(null);
-        setSunsetTime(null);
-        return reject("No coords");
-      }
-      
-      fetchSunriseSunsetData(coords)
-        .then((data) => {
-          const { results } = data;
-          if (results) {
-            const { sunrise, sunset } = results;
-            setSunriseTime(sunrise);
-            setSunsetTime(sunset);
-          } else {
-            setSunriseTime(null);
-            setSunsetTime(null);
-          }
-          resolve(results);
-        })
-        .catch((err) => {
-          setSunriseTime(null);
-          setSunsetTime(null);
-          reject(err);
-        });
-    });
-  }
-
-  /**
-   * Updates current weather data
-   *
-   * @param {Object} coords
-   * @param {Number} coords.latitude latitude
-   * @param {Number} coords.longitude longitude
-   * @param {Boolean} [force] force refresh
-   *
-   * @returns {Promise} current weather data
-   */
-  function updateCurrentWeatherData(coords, force = false) {
+  const updateCurrentWeatherData = useCallback((coords, force = false) => {
     setCurrentWeatherDataErr(null);
     setCurrentWeatherDataErrMsg(null);
     
@@ -452,53 +319,114 @@ export function AppContextProvider({ children }) {
           reject(err);
         });
     });
-  }
-  /**
-   * Refresh all weather data
-   */
-  function refreshAllData() {
+  }, []);
+
+  const updateHourlyWeatherData = useCallback((coords, force = false) => {
+    setHourlyWeatherDataErr(null);
+    setHourlyWeatherDataErrMsg(null);
+    
+    return new Promise((resolve, reject) => {
+      if (!coords) {
+        setHourlyWeatherDataErr(true);
+        return reject("No coords");
+      }
+      
+      fetchHourlyWeatherData(coords, force)
+        .then((data) => {
+          setHourlyWeatherData(data);
+          resolve(data);
+        })
+        .catch((err) => {
+          setHourlyWeatherDataErr(true);
+          if (err && err.message) {
+            setHourlyWeatherDataErrMsg(err.message);
+          }
+          reject(err);
+        });
+    });
+  }, []);
+
+  const updateDailyWeatherData = useCallback((coords, force = false) => {
+    setDailyWeatherDataErr(null);
+    setDailyWeatherDataErrMsg(null);
+    
+    return new Promise((resolve, reject) => {
+      if (!coords) {
+        setDailyWeatherDataErr(true);
+        return reject("No coords");
+      }
+      
+      fetchDailyWeatherData(coords, force)
+        .then((data) => {
+          setDailyWeatherData(data);
+          resolve(data);
+        })
+        .catch((err) => {
+          setDailyWeatherDataErr(true);
+          if (err && err.message) {
+            setDailyWeatherDataErrMsg(err.message);
+          }
+          reject(err);
+        });
+    });
+  }, []);
+
+  const updateSunriseSunset = useCallback((coords) => {
+    return new Promise((resolve, reject) => {
+      if (!coords) {
+        setSunriseTime(null);
+        setSunsetTime(null);
+        return reject("No coords");
+      }
+      
+      fetchSunriseSunsetData(coords)
+        .then((data) => {
+          const { results } = data;
+          if (results) {
+            const { sunrise, sunset } = results;
+            setSunriseTime(sunrise);
+            setSunsetTime(sunset);
+          } else {
+            setSunriseTime(null);
+            setSunsetTime(null);
+          }
+          resolve(results);
+        })
+        .catch((err) => {
+          setSunriseTime(null);
+          setSunsetTime(null);
+          reject(err);
+        });
+    });
+  }, []);
+  const refreshAllData = useCallback(() => {
     if (mapGeo) {
       updateCurrentWeatherData(mapGeo, true);
       updateHourlyWeatherData(mapGeo, true);
       updateDailyWeatherData(mapGeo, true);
       updateSunriseSunset(mapGeo);
     }
-  }
+  }, [mapGeo, updateCurrentWeatherData, updateHourlyWeatherData, updateDailyWeatherData, updateSunriseSunset]);
 
-  /**
-   * Toggles the marker on and off
-   */
-  function toggleMarker() {
-    setMarkerIsVisible(!markerIsVisible);
-  }
+  const toggleMarker = useCallback(() => {
+    setMarkerIsVisible(prev => !prev);
+  }, []);
 
-  /**
-   * Toggles weather map animation on/off
-   */
-  function toggleAnimateWeatherMap() {
-    setAnimateWeatherMap(!animateWeatherMap);
-  }
+  const toggleAnimateWeatherMap = useCallback(() => {
+    setAnimateWeatherMap(prev => !prev);
+  }, []);
 
-  /**
-   * Toggles settings menu open/closed
-   */
-  function toggleSettingsMenuOpen() {
-    setSettingsMenuOpen(!settingsMenuOpen);
-  }
+  const toggleSettingsMenuOpen = useCallback(() => {
+    setSettingsMenuOpen(prev => !prev);
+  }, []);
 
-  /**
-   * Toggles the cloud layer on the map
-   */
-  function toggleCloudLayer() {
-    setShowCloudLayer(!showCloudLayer);
-  }
+  const toggleCloudLayer = useCallback(() => {
+    setShowCloudLayer(prev => !prev);
+  }, []);
 
-  /**
-   * Toggles the radar layer on the map
-   */
-  function toggleRadarLayer() {
-    setShowRadarLayer(!showRadarLayer);
-  }
+  const toggleRadarLayer = useCallback(() => {
+    setShowRadarLayer(prev => !prev);
+  }, []);
 
   /**
    * Saves settings to `settings.json`
@@ -511,7 +439,7 @@ export function AppContextProvider({ children }) {
    * @param {String} [settings.lon]
    * @returns {Promise} Resolves when complete
    */
-  function saveSettingsToJson({ mapsKey, weatherKey, geoKey, lat, lon }) {
+  const saveSettingsToJson = useCallback(({ mapsKey, weatherKey, geoKey, lat, lon }) => {
     return new Promise((resolve, reject) => {
       axios
         .put("/settings", {
@@ -533,9 +461,9 @@ export function AppContextProvider({ children }) {
           reject(err);
         });
     });
-  }
+  }, []);
 
-  const defaultContext = {
+  const defaultContext = useMemo(() => ({
     reverseGeoApiKey,
     getReverseGeoApiKey,
     weatherApiKey,
@@ -594,7 +522,23 @@ export function AppContextProvider({ children }) {
     showRadarLayer,
     toggleRadarLayer,
     refreshAllData,
-  };
+  }), [
+    reverseGeoApiKey, getReverseGeoApiKey, weatherApiKey, getWeatherApiKey,
+    mapApiKey, getMapApiKey, browserGeo, getBrowserGeo, darkMode, setDarkMode,
+    mapGeo, setMapGeo, setMapPosition, resetMapPosition, panToCoords,
+    setPanToCoords, markerIsVisible, toggleMarker, tempUnit, saveTempUnit,
+    speedUnit, saveSpeedUnit, lengthUnit, saveLengthUnit, animateWeatherMap,
+    toggleAnimateWeatherMap, settingsMenuOpen, setSettingsMenuOpen,
+    toggleSettingsMenuOpen, getCustomLatLon, customLat, customLon,
+    loadStoredData, clockTime, saveClockTime, saveSettingsToJson,
+    updateCurrentWeatherData, updateDailyWeatherData, updateHourlyWeatherData,
+    currentWeatherData, currentWeatherDataErr, currentWeatherDataErrMsg,
+    hourlyWeatherData, hourlyWeatherDataErr, hourlyWeatherDataErrMsg,
+    dailyWeatherData, dailyWeatherDataErr, dailyWeatherDataErrMsg,
+    mouseHide, saveMouseHide, updateSunriseSunset, sunriseTime, sunsetTime,
+    showCloudLayer, toggleCloudLayer, showRadarLayer, toggleRadarLayer,
+    refreshAllData
+  ]);
 
   return (
     <AppContext.Provider value={defaultContext}>{children}</AppContext.Provider>
