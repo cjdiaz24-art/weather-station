@@ -45,6 +45,8 @@ let apiCallCounter = {
   lastReset: new Date().toLocaleDateString(),
 };
 
+console.log(`[Usage] API tracker initialized (Limit: 50 requests/day). Restart server to reset counts.`);
+
 /**
  * Increment and log API call usage
  * @param {String} type One of 'current', 'hourly', 'daily'
@@ -352,7 +354,8 @@ const fetchSunriseSunset = async (req, res) => {
  */
 const fetchReverseGeocode = async (req, res) => {
   try {
-    const { latitude, longitude } = req.query;
+    const latitude = req.query.latitude || req.query.lat;
+    const longitude = req.query.longitude || req.query.lon;
 
     if (!latitude || !longitude) {
       return res

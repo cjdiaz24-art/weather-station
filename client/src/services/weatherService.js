@@ -12,6 +12,7 @@
  * @returns {Promise} Weather data
  */
 export const fetchWeatherData = (coords, force = false) => {
+  console.info("🛰️ [Weather Service] Fetching general weather data...");
   return fetch("/api/weather", {
     method: "POST",
     headers: {
@@ -48,6 +49,7 @@ export const fetchWeatherData = (coords, force = false) => {
  * @returns {Promise} Hourly weather data
  */
 export const fetchHourlyWeatherData = (coords, force = false) => {
+  console.info("🛰️ [Weather Service] Fetching hourly weather data...");
   return fetch("/api/weather/hourly", {
     method: "POST",
     headers: {
@@ -84,6 +86,7 @@ export const fetchHourlyWeatherData = (coords, force = false) => {
  * @returns {Promise} Daily weather data
  */
 export const fetchDailyWeatherData = (coords, force = false) => {
+  console.info("🛰️ [Weather Service] Fetching daily weather data...");
   return fetch("/api/weather/daily", {
     method: "POST",
     headers: {
@@ -120,6 +123,7 @@ export const fetchDailyWeatherData = (coords, force = false) => {
  * @returns {Promise} Current weather data
  */
 export const fetchCurrentWeatherData = (coords, force = false) => {
+  console.info("🛰️ [Weather Service] Fetching current weather data...");
   return fetch("/api/weather/current", {
     method: "POST",
     headers: {
