@@ -7,8 +7,8 @@ import CurrentWeather from "~/components/CurrentWeather";
 import DailyChart from "~/components/weatherCharts/DailyChart";
 import HourlyChart from "~/components/weatherCharts/HourlyChart";
 
-const CURRENT_WEATHER_DATA_UPDATE_INTERVAL = 10 * 60 * 1000; //every 10 minutes
-const HOURLY_WEATHER_DATA_UPDATE_INTERVAL = 60 * 60 * 1000; //every hour
+const CURRENT_WEATHER_DATA_UPDATE_INTERVAL = 30 * 60 * 1000; //every 30 minutes
+const HOURLY_WEATHER_DATA_UPDATE_INTERVAL = 2 * 60 * 60 * 1000; //every 2 hours
 const DAILY_WEATHER_DATA_UPDATE_INTERVAL = 24 * 60 * 60 * 1000; //every day
 
 /**
@@ -21,6 +21,7 @@ const DAILY_WEATHER_DATA_UPDATE_INTERVAL = 24 * 60 * 60 * 1000; //every day
  * @param {Number} params.intervalTime interval frequency, ms
  * @param {String} params.weatherApiKey weather API key
  * @param {Object} params.mapGeo coordinates to get weather for
+ * @param {Number} [params.initialDelay] initial delay before callback, ms
  */
 function createWeatherUpdateInterval({
   stateInterval,

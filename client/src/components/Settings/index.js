@@ -366,6 +366,7 @@ UndoButton.propTypes = {
  * Settings input
  *
  * @param {Object} props
+ * @param {String} props.label label text
  * @param {String} props.val value
  * @param {Function} props.cb change callback
  * @param {String} props.current current default value

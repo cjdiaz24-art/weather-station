@@ -46,19 +46,30 @@ function createSettingsFile(req, res) {
 }
 
 /**
- * Return the settings.json file
+ * Return the settings.json file, or fallback to environment variables
  */
 function getSettings(req, res) {
+  const envSettings = {
+    weatherApiKey: process.env.CLIMACELL_API_KEY,
+    mapApiKey: process.env.MAP_API_KEY,
+    reverseGeoApiKey: process.env.REVERSE_GEO_API_KEY,
+    startingLat: process.env.DEFAULT_LAT,
+    startingLon: process.env.DEFAULT_LON,
+  };
+
   if (!fs.existsSync(FILE_PATH)) {
-    return res.status(404).json("settings.json not found!").end();
+    return res.status(200).json(envSettings).end();
   }
 
   readSettingsFile({
     successCb: (data) => {
-      return res.status(200).json(data).end();
+      // Merge with env settings, but let JSON file take precedence as it represents user overrides
+      const merged = { ...envSettings, ...data };
+      return res.status(200).json(merged).end();
     },
     errorCb: (err) => {
-      return res.status(500).end();
+      console.error("Error reading settings file, falling back to ENV:", err);
+      return res.status(200).json(envSettings).end();
     },
   });
 }

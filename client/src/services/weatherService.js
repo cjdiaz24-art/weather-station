@@ -8,15 +8,16 @@
  * @param {Object} coords - Coordinates object
  * @param {number} coords.latitude - Latitude
  * @param {number} coords.longitude - Longitude
+ * @param {boolean} [force] - Force skip cache
  * @returns {Promise} Weather data
  */
-export const fetchWeatherData = (coords) => {
+export const fetchWeatherData = (coords, force = false) => {
   return fetch("/api/weather", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(coords),
+    body: JSON.stringify({ ...coords, force }),
   }).then((response) => {
     if (!response.ok) {
       let errorMsg = `Weather API error: ${response.status}`;
@@ -43,15 +44,16 @@ export const fetchWeatherData = (coords) => {
  * @param {Object} coords - Coordinates object
  * @param {number} coords.latitude - Latitude
  * @param {number} coords.longitude - Longitude
+ * @param {boolean} [force] - Force skip cache
  * @returns {Promise} Hourly weather data
  */
-export const fetchHourlyWeatherData = (coords) => {
+export const fetchHourlyWeatherData = (coords, force = false) => {
   return fetch("/api/weather/hourly", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(coords),
+    body: JSON.stringify({ ...coords, force }),
   }).then((response) => {
     if (!response.ok) {
       let errorMsg = `Hourly weather API error: ${response.status}`;
@@ -78,15 +80,16 @@ export const fetchHourlyWeatherData = (coords) => {
  * @param {Object} coords - Coordinates object
  * @param {number} coords.latitude - Latitude
  * @param {number} coords.longitude - Longitude
+ * @param {boolean} [force] - Force skip cache
  * @returns {Promise} Daily weather data
  */
-export const fetchDailyWeatherData = (coords) => {
+export const fetchDailyWeatherData = (coords, force = false) => {
   return fetch("/api/weather/daily", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(coords),
+    body: JSON.stringify({ ...coords, force }),
   }).then((response) => {
     if (!response.ok) {
       let errorMsg = `Daily weather API error: ${response.status}`;
@@ -113,15 +116,16 @@ export const fetchDailyWeatherData = (coords) => {
  * @param {Object} coords - Coordinates object
  * @param {number} coords.latitude - Latitude
  * @param {number} coords.longitude - Longitude
+ * @param {boolean} [force] - Force skip cache
  * @returns {Promise} Current weather data
  */
-export const fetchCurrentWeatherData = (coords) => {
+export const fetchCurrentWeatherData = (coords, force = false) => {
   return fetch("/api/weather/current", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(coords),
+    body: JSON.stringify({ ...coords, force }),
   }).then((response) => {
     if (!response.ok) {
       let errorMsg = `Current weather API error: ${response.status}`;

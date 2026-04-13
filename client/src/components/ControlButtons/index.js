@@ -11,6 +11,7 @@ import playFilledAlt from "@iconify/icons-carbon/play-filled-alt";
 import stopFilledAlt from "@iconify/icons-carbon/stop-filled-alt";
 import cloudIcon from "@iconify/icons-wi/cloudy";
 import rainIcon from "@iconify/icons-wi/rain";
+import bxRefresh from "@iconify/icons-bx/bx-refresh";
 
 /**
  * Buttons group component
@@ -33,6 +34,7 @@ const ControlButtons = () => {
     toggleCloudLayer,
     showRadarLayer,
     toggleRadarLayer,
+    refreshAllData,
   } = useContext(AppContext);
 
   return (
@@ -69,6 +71,9 @@ const ControlButtons = () => {
       </div>
       <div onClick={() => setDarkMode(!darkMode)}>
         <InlineIcon icon={contrastIcon} />
+      </div>
+      <div onClick={refreshAllData}>
+        <InlineIcon icon={bxRefresh} />
       </div>
       <div
         onClick={toggleSettingsMenuOpen}

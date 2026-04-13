@@ -31,6 +31,33 @@ if (!REVERSE_GEO_API_KEY) {
   );
 }
 
+// Cache store to limit API requests
+const cache = new Map();
+const CACHE_TTL = 30 * 60 * 1000; // 30 minutes in milliseconds
+
+/**
+ * Get data from cache or fetch from API
+ * 
+ * @param {String} key Cache key
+ * @param {Function} fetchFn Function to fetch fresh data
+ * @param {Boolean} force Force skip cache
+ * @returns {Promise<Object>} Data
+ */
+const getCachedOrFetch = async (key, fetchFn, force = false) => {
+  const now = Date.now();
+  const cached = cache.get(key);
+
+  if (!force && cached && now - cached.timestamp < CACHE_TTL) {
+    console.log(`[Cache] Serving ${key} from cache`);
+    return cached.data;
+  }
+
+  console.log(`[Cache] Fetching fresh data for ${key}`);
+  const data = await fetchFn();
+  cache.set(key, { data, timestamp: now });
+  return data;
+};
+
 /**
  * Fetch weather data from Tomorrow.io API
  *
@@ -39,7 +66,8 @@ if (!REVERSE_GEO_API_KEY) {
  */
 const fetchWeatherData = async (req, res) => {
   try {
-    const { latitude, longitude } = req.body;
+    const { latitude, longitude, force } = req.body;
+    const cacheKey = `weather_${latitude}_${longitude}`;
 
     if (!latitude || !longitude) {
       return res
@@ -51,12 +79,18 @@ const fetchWeatherData = async (req, res) => {
       return res.status(500).json({ error: "Weather API key not configured" });
     }
 
-    // Make request to Tomorrow.io API
-    const response = await axios.get(
-      `${config.tomorrowApiBase}?location=${latitude}%2C${longitude}&fields=temperature%2CprecipitationProbability%2CprecipitationIntensity%2CwindSpeed&timesteps=1h&apikey=${CLIMACELL_API_KEY}`,
+    const data = await getCachedOrFetch(
+      cacheKey,
+      async () => {
+        const response = await axios.get(
+          `${config.tomorrowApiBase}?location=${latitude}%2C${longitude}&fields=temperature%2CprecipitationProbability%2CprecipitationIntensity%2CwindSpeed&timesteps=1h&apikey=${CLIMACELL_API_KEY}`,
+        );
+        return response.data;
+      },
+      force
     );
 
-    res.json(response.data);
+    res.json(data);
   } catch (error) {
     const status = error.response?.status || 500;
     const errorData = error.response?.data || {
@@ -75,7 +109,8 @@ const fetchWeatherData = async (req, res) => {
  */
 const fetchHourlyWeatherData = async (req, res) => {
   try {
-    const { latitude, longitude } = req.body;
+    const { latitude, longitude, force } = req.body;
+    const cacheKey = `hourly_${latitude}_${longitude}`;
 
     if (!latitude || !longitude) {
       return res
@@ -87,16 +122,22 @@ const fetchHourlyWeatherData = async (req, res) => {
       return res.status(500).json({ error: "Weather API key not configured" });
     }
 
-    // Make request to Tomorrow.io API
-    const endTime = new Date(
-      new Date().getTime() + 60 * 60 * 23 * 1000,
-    ).toISOString();
+    const data = await getCachedOrFetch(
+      cacheKey,
+      async () => {
+        const endTime = new Date(
+          new Date().getTime() + 60 * 60 * 23 * 1000,
+        ).toISOString();
 
-    const response = await axios.get(
-      `${config.tomorrowApiBase}?location=${latitude}%2C${longitude}&fields=temperature%2CprecipitationProbability%2CprecipitationIntensity%2CwindSpeed&timesteps=1h&apikey=${CLIMACELL_API_KEY}&endTime=${endTime}`,
+        const response = await axios.get(
+          `${config.tomorrowApiBase}?location=${latitude}%2C${longitude}&fields=temperature%2CprecipitationProbability%2CprecipitationIntensity%2CwindSpeed&timesteps=1h&apikey=${CLIMACELL_API_KEY}&endTime=${endTime}`,
+        );
+        return response.data;
+      },
+      force
     );
 
-    res.json(response.data);
+    res.json(data);
   } catch (error) {
     const status = error.response?.status || 500;
     const errorData = error.response?.data || {
@@ -115,7 +156,8 @@ const fetchHourlyWeatherData = async (req, res) => {
  */
 const fetchDailyWeatherData = async (req, res) => {
   try {
-    const { latitude, longitude } = req.body;
+    const { latitude, longitude, force } = req.body;
+    const cacheKey = `daily_${latitude}_${longitude}`;
 
     if (!latitude || !longitude) {
       return res
@@ -127,16 +169,22 @@ const fetchDailyWeatherData = async (req, res) => {
       return res.status(500).json({ error: "Weather API key not configured" });
     }
 
-    // Make request to Tomorrow.io API
-    const endTime = new Date(
-      new Date().getTime() + 4 * 60 * 60 * 24 * 1000,
-    ).toISOString();
+    const data = await getCachedOrFetch(
+      cacheKey,
+      async () => {
+        const endTime = new Date(
+          new Date().getTime() + 4 * 60 * 60 * 24 * 1000,
+        ).toISOString();
 
-    const response = await axios.get(
-      `${config.tomorrowApiBase}?location=${latitude}%2C${longitude}&fields=temperature%2CprecipitationProbability%2CprecipitationIntensity%2CwindSpeed&timesteps=1d&apikey=${CLIMACELL_API_KEY}&endTime=${endTime}`,
+        const response = await axios.get(
+          `${config.tomorrowApiBase}?location=${latitude}%2C${longitude}&fields=temperature%2CprecipitationProbability%2CprecipitationIntensity%2CwindSpeed&timesteps=1d&apikey=${CLIMACELL_API_KEY}&endTime=${endTime}`,
+        );
+        return response.data;
+      },
+      force
     );
 
-    res.json(response.data);
+    res.json(data);
   } catch (error) {
     const status = error.response?.status || 500;
     const errorData = error.response?.data || {
@@ -155,7 +203,8 @@ const fetchDailyWeatherData = async (req, res) => {
  */
 const fetchCurrentWeatherData = async (req, res) => {
   try {
-    const { latitude, longitude } = req.body;
+    const { latitude, longitude, force } = req.body;
+    const cacheKey = `current_${latitude}_${longitude}`;
 
     if (!latitude || !longitude) {
       return res
@@ -167,18 +216,18 @@ const fetchCurrentWeatherData = async (req, res) => {
       return res.status(500).json({ error: "Weather API key not configured" });
     }
 
-    // Make request to Tomorrow.io API (Realtime endpoint)
-    const response = await axios.get(
-      `${config.tomorrowRealtimeApiBase}?location=${latitude}%2C${longitude}&apikey=${CLIMACELL_API_KEY}`,
+    const data = await getCachedOrFetch(
+      cacheKey,
+      async () => {
+        const response = await axios.get(
+          `${config.tomorrowRealtimeApiBase}?location=${latitude}%2C${longitude}&apikey=${CLIMACELL_API_KEY}`,
+        );
+        return response.data;
+      },
+      force
     );
 
-    // DEBUG: Log the raw Tomorrow.io response to the server console
-    console.log(
-      "Tomorrow.io Realtime Response Structure:",
-      JSON.stringify(response.data, null, 2),
-    );
-
-    res.json(response.data);
+    res.json(data);
   } catch (error) {
     const status = error.response?.status || 500;
     const errorData = error.response?.data || {

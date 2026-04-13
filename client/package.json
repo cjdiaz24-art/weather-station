@@ -6,7 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "webpack --progress --watch --mode development",
-    "prod": "webpack -p --env.BUILD_PRODUCTION=1"
+    "prod": "cross-env NODE_OPTIONS=--openssl-legacy-provider webpack -p --env.BUILD_PRODUCTION=1"
   },
   "author": "Eric Lewin",
   "license": "MIT",
@@ -55,5 +55,8 @@
     "url-loader": "^4.1.0",
     "webpack": "^4.44.1",
     "webpack-cli": "^3.3.12"
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0"
   }
 }

@@ -3,6 +3,7 @@ import React, {
   useContext,
   useState,
   useCallback,
+  useMemo,
   useRef,
 } from "react";
 import { Map, TileLayer, AttributionControl, Marker } from "react-leaflet";
@@ -38,12 +39,13 @@ const WeatherMap = ({ zoom, dark }) => {
   } = useContext(AppContext);
   const mapRef = useRef();
 
-  const mapClickHandler = useCallback(
-    debounce((e) => {
-      const { lat: latitude, lng: longitude } = e.latlng;
-      const newCoords = { latitude, longitude };
-      setMapPosition(newCoords);
-    }, MAP_CLICK_DEBOUNCE_TIME),
+  const mapClickHandler = useMemo(
+    () =>
+      debounce((e) => {
+        const { lat: latitude, lng: longitude } = e.latlng;
+        const newCoords = { latitude, longitude };
+        setMapPosition(newCoords);
+      }, MAP_CLICK_DEBOUNCE_TIME),
     [setMapPosition]
   );
 
@@ -52,7 +54,7 @@ const WeatherMap = ({ zoom, dark }) => {
   const [mapTimestamp, setMapTimestamp] = useState(null);
   const [currentMapTimestampIdx, setCurrentMapTimestampIdx] = useState(0);
 
-  const MAP_TIMESTAMP_REFRESH_FREQUENCY = 1000 * 60 * 10; //update every 10 minutes
+  const MAP_TIMESTAMP_REFRESH_FREQUENCY = 1000 * 60 * 30; //update every 30 minutes
   const MAP_CYCLE_RATE = 1000; //ms
 
   const getMapApiKeyCallback = useCallback(() => getMapApiKey(), [

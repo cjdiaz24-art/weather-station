@@ -308,10 +308,11 @@ export function AppContextProvider({ children }) {
    * @param {Object} coords
    * @param {Number} coords.latitude latitude
    * @param {Number} coords.longitude longitude
+   * @param {Boolean} [force] force refresh
    *
    * @returns {Promise} hourly weather data
    */
-  function updateHourlyWeatherData(coords) {
+  function updateHourlyWeatherData(coords, force = false) {
     setHourlyWeatherDataErr(null);
     setHourlyWeatherDataErrMsg(null);
     
@@ -321,7 +322,7 @@ export function AppContextProvider({ children }) {
         return reject("No coords");
       }
       
-      fetchHourlyWeatherData(coords)
+      fetchHourlyWeatherData(coords, force)
         .then((data) => {
           setHourlyWeatherData(data);
           resolve(data);
@@ -342,10 +343,11 @@ export function AppContextProvider({ children }) {
    * @param {Object} coords
    * @param {Number} coords.latitude latitude
    * @param {Number} coords.longitude longitude
+   * @param {Boolean} [force] force refresh
    *
    * @returns {Promise} daily weather data
    */
-  function updateDailyWeatherData(coords) {
+  function updateDailyWeatherData(coords, force = false) {
     setDailyWeatherDataErr(null);
     setDailyWeatherDataErrMsg(null);
     
@@ -355,7 +357,7 @@ export function AppContextProvider({ children }) {
         return reject("No coords");
       }
       
-      fetchDailyWeatherData(coords)
+      fetchDailyWeatherData(coords, force)
         .then((data) => {
           setDailyWeatherData(data);
           resolve(data);
@@ -405,20 +407,21 @@ export function AppContextProvider({ children }) {
    * @param {Object} coords
    * @param {Number} coords.latitude latitude
    * @param {Number} coords.longitude longitude
+   * @param {Boolean} [force] force refresh
    *
    * @returns {Promise} current weather data
    */
-  function updateCurrentWeatherData(coords) {
+  function updateCurrentWeatherData(coords, force = false) {
     setCurrentWeatherDataErr(null);
     setCurrentWeatherDataErrMsg(null);
-
+    
     return new Promise((resolve, reject) => {
       if (!coords) {
         setCurrentWeatherDataErr(true);
         return reject("No coords");
       }
-
-      fetchCurrentWeatherData(coords)
+      
+      fetchCurrentWeatherData(coords, force)
         .then((res) => {
           if (!res) {
             return reject({ message: "No response" });
@@ -435,6 +438,17 @@ export function AppContextProvider({ children }) {
           reject(err);
         });
     });
+  }
+  /**
+   * Refresh all weather data
+   */
+  function refreshAllData() {
+    if (mapGeo) {
+      updateCurrentWeatherData(mapGeo, true);
+      updateHourlyWeatherData(mapGeo, true);
+      updateDailyWeatherData(mapGeo, true);
+      updateSunriseSunset(mapGeo);
+    }
   }
 
   /**
@@ -565,6 +579,7 @@ export function AppContextProvider({ children }) {
     toggleCloudLayer,
     showRadarLayer,
     toggleRadarLayer,
+    refreshAllData,
   };
 
   return (
