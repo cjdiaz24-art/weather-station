@@ -10,7 +10,7 @@ import { Map, TileLayer, AttributionControl, Marker } from "react-leaflet";
 import PropTypes from "prop-types";
 import { AppContext } from "~/AppContext";
 import debounce from "debounce";
-import axios from "axios";
+
 import styles from "./styles.css";
 
 /**
@@ -192,17 +192,6 @@ const WeatherMap = ({ zoom, dark }) => {
           opacity={0.6}
         />
       ) : null}
-      {/* 
-        DEBUG LAYER: Enable this to verify that Tomorrow.io tiles are loading.
-        Temperature should be visible globally.
-      */}
-      {showCloudLayer && weatherApiKey ? (
-        <TomorrowIoLayer 
-          field="temperature" 
-          apiKey={weatherApiKey} 
-          opacity={0.3}
-        />
-      ) : null}
       {markerIsVisible && markerPosition ? (
         <Marker position={markerPosition} opacity={0.65}></Marker>
       ) : null}
@@ -280,10 +269,15 @@ TomorrowIoLayer.propTypes = {
  */
 function getMapTimestamps() {
   return new Promise((resolve, reject) => {
-    axios
-      .get("/api/weather/radar-timestamps")
+    fetch("/api/weather/radar-timestamps")
       .then((res) => {
-        resolve(res.data);
+        if (!res.ok) {
+          throw new Error(`Radar timestamps fetch failed: ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {
+        resolve(data);
       })
       .catch((err) => {
         reject(err);

@@ -1,5 +1,3 @@
-import axios from "axios";
-
 let prevCoords = {};
 let prevResult = null;
 
@@ -17,14 +15,17 @@ function reverseGeocode({ lat, lon }) {
       return resolve(prevResult);
     }
     
-    axios
-      .get(
-        `/api/weather/reverse-geocode?lat=${lat}&lon=${lon}`
-      )
-      .then((res) => {        
+    fetch(`/api/weather/reverse-geocode?lat=${lat}&lon=${lon}`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Reverse geocode failed: ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {        
         prevCoords = { lat, lon };
-        prevResult = res.data;
-        resolve(res.data);
+        prevResult = data;
+        resolve(data);
       })
       .catch((err) => {
         reject(err);

@@ -96,6 +96,8 @@ const mapChartData = ({
   clockTime,
   altMode,
   lengthUnit,
+  timePreference,
+  locationOffset,
 }) => {
   const data = weatherData?.data?.timelines?.[0]?.intervals;
   if (!data) {
@@ -103,13 +105,23 @@ const mapChartData = ({
   }
   return {
     labels: data.map((e) => {
-      if (clockTime === "12") {
-        return `${format(new Date(e.startTime), "h")}${format(
-          new Date(e.startTime),
-          "aaaaa"
-        )}`;
+      let date;
+      if (timePreference === "device" && locationOffset !== undefined) {
+        // Convert local time string to the viewer's local time
+        // 1. treat string as local time at location
+        const localDate = new Date(e.startTime); 
+        // 2. convert to UTC by subtracting location offset
+        const utcDate = new Date(localDate.getTime() - (locationOffset * 1000));
+        date = utcDate;
       } else {
-        return `${format(new Date(e.startTime), "HH")}`;
+        // Use the "face value" of the local time string
+        date = new Date(e.startTime);
+      }
+
+      if (clockTime === "12") {
+        return `${format(date, "h")}${format(date, "aaaaa")}`;
+      } else {
+        return `${format(date, "HH")}`;
       }
     }),
     datasets: [
@@ -164,6 +176,8 @@ const HourlyChart = () => {
     speedUnit,
     hourlyWeatherDataErr,
     hourlyWeatherDataErrMsg,
+    timePreference,
+    locationOffset,
   } = useContext(AppContext);
 
   const [altMode, setAltMode] = useState(false);
@@ -178,10 +192,12 @@ const HourlyChart = () => {
           lengthUnit,
           speedUnit,
           altMode,
+          timePreference,
+          locationOffset,
         })
       );
     }
-  }, [hourlyWeatherData, tempUnit, clockTime, lengthUnit, altMode, speedUnit]);
+  }, [hourlyWeatherData, tempUnit, clockTime, lengthUnit, altMode, speedUnit, timePreference, locationOffset]);
 
   if (chartData) {
     return (

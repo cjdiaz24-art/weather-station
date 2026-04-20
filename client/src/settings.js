@@ -1,5 +1,3 @@
-import axios from "axios";
-
 /**
  * Gets settings
  *
@@ -7,10 +5,15 @@ import axios from "axios";
  */
 export function getSettings() {
   return new Promise((resolve, reject) => {
-    axios
-      .get("/settings")
+    fetch("/settings")
       .then((res) => {
-        resolve(res.data);
+        if (!res.ok) {
+          throw new Error(`Settings fetch failed: ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {
+        resolve(data);
       })
       .catch((err) => {
         reject(err);

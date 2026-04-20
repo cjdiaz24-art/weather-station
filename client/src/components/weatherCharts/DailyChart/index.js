@@ -95,6 +95,8 @@ const mapChartData = ({
   speedUnit,
   altMode,
   lengthUnit,
+  timePreference,
+  locationOffset,
 }) => {
   const data = weatherData?.data?.timelines?.[0]?.intervals;
   if (!data) {
@@ -102,10 +104,17 @@ const mapChartData = ({
   }
   return {
     labels: data.map((e) => {
-      const date = new Date(e.startTime);
-      const adjustedTimestamp =
-        date.getTime() + date.getTimezoneOffset() * 60 * 1000;
-      return format(new Date(adjustedTimestamp), "EEEEE");
+      let date;
+      if (timePreference === "device" && locationOffset !== undefined) {
+        // Convert local time string to the viewer's local time
+        const localDate = new Date(e.startTime); 
+        const utcDate = new Date(localDate.getTime() - (locationOffset * 1000));
+        date = utcDate;
+      } else {
+        // Use the "face value" of the local time string
+        date = new Date(e.startTime);
+      }
+      return format(date, "EEEEE");
     }),
     datasets: [
       {
@@ -158,6 +167,8 @@ const DailyChart = () => {
     darkMode,
     lengthUnit,
     speedUnit,
+    timePreference,
+    locationOffset,
   } = useContext(AppContext);
 
   const [altMode, setAltMode] = useState(false);
@@ -176,6 +187,8 @@ const DailyChart = () => {
           lengthUnit,
           speedUnit,
           altMode,
+          timePreference,
+          locationOffset,
         })
       );
 
@@ -198,6 +211,8 @@ const DailyChart = () => {
     darkMode,
     setChartOptionsCallback,
     setChartDataCallback,
+    timePreference,
+    locationOffset,
   ]);
 
   if (chartData && chartOptions) {

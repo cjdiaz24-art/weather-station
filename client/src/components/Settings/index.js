@@ -222,11 +222,28 @@ const ToggleButtons = () => {
     saveLengthUnit,
     clockTime,
     saveClockTime,
+    timePreference,
+    saveTimePreference,
+    unitSystem,
+    saveUnitSystem,
   } = useContext(AppContext);
 
   return (
     <div>
-      <div className={styles.label}>UNITS</div>
+      <div className={styles.label}>SYSTEM UNITS</div>
+      <div className={styles.toggleButtons}>
+        <div style={{ width: '100%' }}>
+          <ToggleButton
+            button1Label={"IMPERIAL"}
+            button2Label={"METRIC"}
+            val={unitSystem}
+            button1Val={"imperial"}
+            button2Val={"metric"}
+            cb={saveUnitSystem}
+          />
+        </div>
+      </div>
+      <div className={styles.label}>INDIVIDUAL UNITS</div>
       <div className={styles.toggleButtons}>
         <div>
           <ToggleButton
@@ -266,6 +283,19 @@ const ToggleButtons = () => {
             button1Val={"12"}
             button2Val={"24"}
             cb={saveClockTime}
+          />
+        </div>
+      </div>
+      <div className={styles.label}>TIMEZONE</div>
+      <div className={styles.toggleButtons}>
+        <div style={{ width: '100%' }}>
+          <ToggleButton
+            button1Label={"LOCATION"}
+            button2Label={"DEVICE"}
+            val={timePreference}
+            button1Val={"local"}
+            button2Val={"device"}
+            cb={saveTimePreference}
           />
         </div>
       </div>

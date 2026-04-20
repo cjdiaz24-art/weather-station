@@ -40,7 +40,10 @@ const CurrentWeather = () => {
     currentWeatherData?.data?.timelines?.[0]?.intervals[0]?.values;
   
   // DEBUG: Log the parsed weather data to the browser console
-  console.log('Parsed Weather Data:', weatherData);
+  if (currentWeatherData) {
+    console.log('🛰️ [CurrentWeather] Data Received:', currentWeatherData);
+    console.log('🛰️ [CurrentWeather] Parsed weatherData:', weatherData);
+  }
 
   if (weatherData) {
     const {

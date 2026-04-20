@@ -114,17 +114,17 @@ export const fetchDailyWeatherData = (coords, force = false) => {
 };
 
 /**
- * Fetch current weather data
+ * Fetch all weather data in a single request (Consolidated)
  *
  * @param {Object} coords - Coordinates object
  * @param {number} coords.latitude - Latitude
  * @param {number} coords.longitude - Longitude
  * @param {boolean} [force] - Force skip cache
- * @returns {Promise} Current weather data
+ * @returns {Promise} All weather data
  */
-export const fetchCurrentWeatherData = (coords, force = false) => {
-  console.info("🛰️ [Weather Service] Fetching current weather data...");
-  return fetch("/api/weather/current", {
+export const fetchAllWeatherData = (coords, force = false) => {
+  console.info("🛰️ [Weather Service] Fetching consolidated weather data...");
+  return fetch("/api/weather/all", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -132,7 +132,7 @@ export const fetchCurrentWeatherData = (coords, force = false) => {
     body: JSON.stringify({ ...coords, force }),
   }).then((response) => {
     if (!response.ok) {
-      let errorMsg = `Current weather API error: ${response.status}`;
+      let errorMsg = `Consolidated weather API error: ${response.status}`;
       return response.json()
         .then((errorData) => {
           if (errorData.message) {
@@ -149,6 +149,7 @@ export const fetchCurrentWeatherData = (coords, force = false) => {
     return response.json();
   });
 };
+
 
 /**
  * Fetch sunrise/sunset data (Proxy via backend)

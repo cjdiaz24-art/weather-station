@@ -7,45 +7,7 @@ import CurrentWeather from "~/components/CurrentWeather";
 import DailyChart from "~/components/weatherCharts/DailyChart";
 import HourlyChart from "~/components/weatherCharts/HourlyChart";
 
-const CURRENT_WEATHER_DATA_UPDATE_INTERVAL = 30 * 60 * 1000; //every 30 minutes
-const HOURLY_WEATHER_DATA_UPDATE_INTERVAL = 2 * 60 * 60 * 1000; //every 2 hours
-const DAILY_WEATHER_DATA_UPDATE_INTERVAL = 24 * 60 * 60 * 1000; //every day
-
-/**
- * Creates an interval to call a weather update callback
- *
- * @param {Object} params
- * @param {Object} params.stateInterval Interval in state
- * @param {Function} params.stateIntervalSetter state interval setter
- * @param {Function} params.cb callback to invoke on each interval
- * @param {Number} params.intervalTime interval frequency, ms
- * @param {String} params.weatherApiKey weather API key
- * @param {Object} params.mapGeo coordinates to get weather for
- * @param {Number} [params.initialDelay] initial delay before callback, ms
- */
-function createWeatherUpdateInterval({
-  stateInterval,
-  stateIntervalSetter,
-  cb,
-  intervalTime,
-  weatherApiKey,
-  mapGeo,
-  initialDelay = 0,
-}) {
-  if (stateInterval) {
-    clearInterval(stateInterval);
-    stateIntervalSetter(null);
-  }
-  if (weatherApiKey && mapGeo) {
-    const interval = setInterval(cb, intervalTime);
-    if (initialDelay > 0) {
-      setTimeout(cb, initialDelay);
-    } else {
-      cb();
-    }
-    stateIntervalSetter(interval);
-  }
-}
+const WEATHER_DATA_UPDATE_INTERVAL = 30 * 60 * 1000; // Total refresh every 30 minutes
 
 /**
  * Displays weather info
@@ -57,9 +19,7 @@ const WeatherInfo = () => {
     getWeatherApiKey,
     getReverseGeoApiKey,
     reverseGeoApiKey,
-    updateCurrentWeatherData,
-    updateHourlyWeatherData,
-    updateDailyWeatherData,
+    updateAllWeatherData,
     mapGeo,
     weatherApiKey,
     currentWeatherDataErr,
@@ -70,32 +30,19 @@ const WeatherInfo = () => {
     updateSunriseSunset,
   } = useContext(AppContext);
 
-  const [currentWeatherUpdateInterval, setCurrentWeatherUpdateInterval] =
-    useState(null);
-  const [hourlyWeatherUpdateInterval, setHourlyWeatherUpdateInterval] =
-    useState(null);
-  const [dailyWeatherUpdateInterval, setDailyWeatherUpdateInterval] =
-    useState(null);
+  const [weatherUpdateInterval, setWeatherUpdateInterval] = useState(null);
   const [err, setErr] = useState(null);
 
-  const hourlyWeatherUpdateCb = useCallback(() => {
-    updateSunriseSunset(mapGeo);
-    updateHourlyWeatherData(mapGeo).catch((err) => {
-      console.log("err", err);
-    });
-  }, [updateHourlyWeatherData, updateSunriseSunset, mapGeo]);
-
-  const dailyWeatherUpdateCb = useCallback(() => {
-    updateDailyWeatherData(mapGeo).catch((err) => {
-      console.log("err", err);
-    });
-  }, [updateDailyWeatherData, mapGeo]);
-
-  const currentWeatherUpdateCb = useCallback(() => {
-    updateCurrentWeatherData(mapGeo).catch((err) => {
-      console.log("err", err);
-    });
-  }, [updateCurrentWeatherData, mapGeo]);
+  const weatherUpdateCb = useCallback(() => {
+    if (mapGeo) {
+      updateAllWeatherData(mapGeo).catch((err) => {
+        console.log("Weather update error:", err);
+      });
+      updateSunriseSunset(mapGeo).catch((err) => {
+        console.log("Sunrise/sunset update error:", err);
+      });
+    }
+  }, [updateAllWeatherData, updateSunriseSunset, mapGeo]);
 
   useEffect(() => {
     setErr(false);
@@ -114,38 +61,26 @@ const WeatherInfo = () => {
   }, [weatherApiKey, reverseGeoApiKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    createWeatherUpdateInterval({
-      stateInterval: currentWeatherUpdateInterval,
-      stateIntervalSetter: setCurrentWeatherUpdateInterval,
-      cb: currentWeatherUpdateCb,
-      intervalTime: CURRENT_WEATHER_DATA_UPDATE_INTERVAL,
-      weatherApiKey,
-      mapGeo,
-    });
-    createWeatherUpdateInterval({
-      stateInterval: hourlyWeatherUpdateInterval,
-      stateIntervalSetter: setHourlyWeatherUpdateInterval,
-      cb: hourlyWeatherUpdateCb,
-      intervalTime: HOURLY_WEATHER_DATA_UPDATE_INTERVAL,
-      weatherApiKey,
-      mapGeo,
-      initialDelay: 5000, // delay by 5s
-    });
-    createWeatherUpdateInterval({
-      stateInterval: dailyWeatherUpdateInterval,
-      stateIntervalSetter: setDailyWeatherUpdateInterval,
-      cb: dailyWeatherUpdateCb,
-      intervalTime: DAILY_WEATHER_DATA_UPDATE_INTERVAL,
-      weatherApiKey,
-      mapGeo,
-      initialDelay: 10000, // delay by 10s
-    });
+    if (weatherUpdateInterval) {
+      clearInterval(weatherUpdateInterval);
+      setWeatherUpdateInterval(null);
+    }
+
+    if (weatherApiKey && mapGeo) {
+      // Initial fetch
+      weatherUpdateCb();
+      
+      // Set interval for subsequent fetches
+      const interval = setInterval(weatherUpdateCb, WEATHER_DATA_UPDATE_INTERVAL);
+      setWeatherUpdateInterval(interval);
+    }
+
     return () => {
-      clearInterval(currentWeatherUpdateInterval);
-      clearInterval(hourlyWeatherUpdateInterval);
-      clearInterval(dailyWeatherUpdateInterval);
+      if (weatherUpdateInterval) {
+        clearInterval(weatherUpdateInterval);
+      }
     };
-  }, [weatherApiKey, mapGeo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [weatherApiKey, mapGeo, weatherUpdateCb]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (currentWeatherData) {
     return (

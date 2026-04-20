@@ -1,4 +1,4 @@
-import axios from "axios";
+
 
 /**
  * Gets coordinates from `navigator.geolocation` (currently not supported on aspbian Chromium)
@@ -28,10 +28,15 @@ export function getCoordsFromBrowser() {
  */
 export function getCoordsFromApi() {
   return new Promise((resolve, reject) => {
-    axios
-      .get("/geolocation")
+    fetch("/geolocation")
       .then((res) => {
-        const { latitude, longitude } = res.data;
+        if (!res.ok) {
+          throw new Error(`Geolocation API failed: ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {
+        const { latitude, longitude } = data;
         if (
           !latitude ||
           (!latitude && latitude !== 0) ||

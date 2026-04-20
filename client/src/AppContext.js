@@ -2,12 +2,13 @@ import React, { createContext, useState, useCallback, useMemo } from "react";
 import { getSettings } from "~/settings";
 import PropTypes from "prop-types";
 import { getCoordsFromApi } from "~/services/geolocation";
-import axios from "axios";
-import { 
+
+import {
   fetchHourlyWeatherData,
   fetchDailyWeatherData,
   fetchCurrentWeatherData,
-  fetchSunriseSunsetData
+  fetchSunriseSunsetData,
+  fetchAllWeatherData
 } from "~/services/weatherService";
 
 export const AppContext = createContext();
@@ -16,6 +17,8 @@ const TEMP_UNIT_STORAGE_KEY = "tempUnit";
 const SPEED_UNIT_STORAGE_KEY = "speedUnit";
 const LENGTH_UNIT_STORAGE_KEY = "lengthUnit";
 const CLOCK_UNIT_STORAGE_KEY = "clockTime";
+const UNIT_SYSTEM_STORAGE_KEY = "unitSystem";
+const TIME_PREFERENCE_STORAGE_KEY = "timePreference";
 const MOUSE_HIDE_STORAGE_KEY = "mouseHide";
 
 /**
@@ -56,6 +59,9 @@ export function AppContextProvider({ children }) {
   const [mouseHide, setMouseHide] = useState(false);
   const [sunriseTime, setSunriseTime] = useState(null);
   const [sunsetTime, setSunsetTime] = useState(null);
+  const [unitSystem, setUnitSystem] = useState("imperial"); // 'imperial' or 'metric'
+  const [timePreference, setTimePreference] = useState("local"); // 'local' or 'device'
+  const [locationOffset, setLocationOffset] = useState(0); // UTC offset in seconds
   const [showCloudLayer, setShowCloudLayer] = useState(true);
   const [showRadarLayer, setShowRadarLayer] = useState(true);
 
@@ -86,6 +92,12 @@ export function AppContextProvider({ children }) {
     window.localStorage.setItem(CLOCK_UNIT_STORAGE_KEY, newVal);
   }, []);
 
+
+  const saveTimePreference = useCallback((newVal) => {
+    setTimePreference(newVal);
+    window.localStorage.setItem(TIME_PREFERENCE_STORAGE_KEY, newVal);
+  }, []);
+
   const saveTempUnit = useCallback((newVal) => {
     setTempUnit(newVal);
     window.localStorage.setItem(TEMP_UNIT_STORAGE_KEY, newVal);
@@ -101,34 +113,47 @@ export function AppContextProvider({ children }) {
     window.localStorage.setItem(LENGTH_UNIT_STORAGE_KEY, newVal);
   }, []);
 
+  const saveUnitSystem = useCallback((newVal) => {
+    setUnitSystem(newVal);
+    window.localStorage.setItem(UNIT_SYSTEM_STORAGE_KEY, newVal);
+    
+    // Also sync individual units
+    if (newVal === "imperial") {
+      saveTempUnit("f");
+      saveSpeedUnit("mph");
+      saveLengthUnit("in");
+    } else {
+      saveTempUnit("c");
+      saveSpeedUnit("ms");
+      saveLengthUnit("mm");
+    }
+  }, [saveTempUnit, saveSpeedUnit, saveLengthUnit]);
+
   const loadStoredData = useCallback(() => {
     const temp = window.localStorage.getItem(TEMP_UNIT_STORAGE_KEY);
     const speed = window.localStorage.getItem(SPEED_UNIT_STORAGE_KEY);
     const length = window.localStorage.getItem(LENGTH_UNIT_STORAGE_KEY);
     const clock = window.localStorage.getItem(CLOCK_UNIT_STORAGE_KEY);
+    const timePref = window.localStorage.getItem(TIME_PREFERENCE_STORAGE_KEY);
 
-    let mouseHide;
+    let mouseHideState;
     try {
-      mouseHide = JSON.parse(
+      mouseHideState = JSON.parse(
         window.localStorage.getItem(MOUSE_HIDE_STORAGE_KEY)
       );
     } catch (e) {
       console.log("mouseHide", e);
     }
 
-    setMouseHide(!!mouseHide);
-    if (temp) {
-      setTempUnit(temp);
-    }
-    if (speed) {
-      setSpeedUnit(speed);
-    }
-    if (length) {
-      setLengthUnit(length);
-    }
-    if (clock) {
-      setClockTime(clock);
-    }
+    setMouseHide(!!mouseHideState);
+    if (temp) setTempUnit(temp);
+    if (speed) setSpeedUnit(speed);
+    if (length) setLengthUnit(length);
+    if (clock) setClockTime(clock);
+    if (timePref) setTimePreference(timePref);
+    
+    const unitSys = window.localStorage.getItem(UNIT_SYSTEM_STORAGE_KEY);
+    if (unitSys) setUnitSystem(unitSys);
   }, []);
 
   /**
@@ -167,17 +192,22 @@ export function AppContextProvider({ children }) {
    * @param {String} coords.longitude
    */
   const setMapPosition = useCallback((coords) => {
-    if (coords && mapGeo &&
-        coords.latitude === mapGeo.latitude &&
-        coords.longitude === mapGeo.longitude) {
+    if (!coords) return;
+
+    // Prevent redundant updates if coordinates are the same
+    if (mapGeo && 
+        mapGeo.latitude !== undefined && mapGeo.longitude !== undefined &&
+        Number(coords.latitude).toFixed(4) === Number(mapGeo.latitude).toFixed(4) && 
+        Number(coords.longitude).toFixed(4) === Number(mapGeo.longitude).toFixed(4)) {
+      console.log("🛰️ [Client] Location unchanged, skipping fetch.");
       return;
     }
-    updateCurrentWeatherData(coords);
-    updateHourlyWeatherData(coords);
-    updateDailyWeatherData(coords);
+
+    console.log("🛰️ [Client] Location changed, updating weather data:", coords);
+    updateAllWeatherData(coords);
     setMapGeo(coords);
     setPanToCoords(coords);
-  }, [mapGeo, updateCurrentWeatherData, updateHourlyWeatherData, updateDailyWeatherData]); // Satisfy deps
+  }, [mapGeo, updateAllWeatherData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const resetMapPosition = useCallback(() => {
     if (browserGeo) {
@@ -203,9 +233,9 @@ export function AppContextProvider({ children }) {
               longitude: parseFloat(startingLon),
             };
             setBrowserGeo(latLon);
-            if (!mapGeo || 
-                latLon.latitude !== mapGeo.latitude || 
-                latLon.longitude !== mapGeo.longitude) {
+            if (!mapGeo ||
+              latLon.latitude !== mapGeo.latitude ||
+              latLon.longitude !== mapGeo.longitude) {
               setMapGeo(latLon); //Set initial map coords to custom lat/lon
             }
             resolve(latLon);
@@ -218,11 +248,8 @@ export function AppContextProvider({ children }) {
                 const { latitude, longitude } = res;
                 const latLon = { latitude, longitude };
                 setBrowserGeo(latLon);
-                if (!mapGeo ||
-                    latLon.latitude !== mapGeo.latitude ||
-                    latLon.longitude !== mapGeo.longitude) {
-                  setMapGeo(latLon); //Set initial map coords to browser geolocation
-                }
+                console.log("🛰️ [Client] Browser geolocation found:", latLon);
+                setMapPosition(latLon); // Use setMapPosition to trigger weather fetch and handle equality
                 resolve(res);
               })
               .catch((err) => {
@@ -292,26 +319,42 @@ export function AppContextProvider({ children }) {
     });
   }, []);
 
-  const updateCurrentWeatherData = useCallback((coords, force = false) => {
+  const updateCurrentWeatherData = useCallback((coords, force = false, retryCount = 0) => {
     setCurrentWeatherDataErr(null);
     setCurrentWeatherDataErrMsg(null);
-    
+
     return new Promise((resolve, reject) => {
       if (!coords) {
         setCurrentWeatherDataErr(true);
         return reject("No coords");
       }
-      
+
       fetchCurrentWeatherData(coords, force)
         .then((res) => {
-          if (!res) {
-            return reject({ message: "No response" });
+          if (!res || !res.timelines) {
+            return reject({ message: "Invalid response format" });
           }
-          const { data } = res;
+          const { timelines } = res;
+          const data = {
+            data: {
+              values: timelines.hourly[0].values
+            }
+          };
           setCurrentWeatherData(data);
           resolve(data);
         })
         .catch((err) => {
+          // If we hit a rate limit error and haven't retried yet, retry after a delay
+          if (err.message && err.message.includes('429') && retryCount < 2) {
+            console.warn(`[Weather] Rate limit hit, retrying in 5 seconds (attempt ${retryCount + 1})`);
+            setTimeout(() => {
+              updateCurrentWeatherData(coords, force, retryCount + 1)
+                .then(resolve)
+                .catch(reject);
+            }, 5000);
+            return;
+          }
+
           setCurrentWeatherDataErr(true);
           if (err && err.message) {
             setCurrentWeatherDataErrMsg(err.message);
@@ -321,22 +364,49 @@ export function AppContextProvider({ children }) {
     });
   }, []);
 
-  const updateHourlyWeatherData = useCallback((coords, force = false) => {
+  const updateHourlyWeatherData = useCallback((coords, force = false, retryCount = 0) => {
     setHourlyWeatherDataErr(null);
     setHourlyWeatherDataErrMsg(null);
-    
+
     return new Promise((resolve, reject) => {
       if (!coords) {
         setHourlyWeatherDataErr(true);
         return reject("No coords");
       }
-      
+
       fetchHourlyWeatherData(coords, force)
-        .then((data) => {
+        .then((res) => {
+          if (!res || !res.timelines) {
+            return reject("Invalid response format");
+          }
+          const { timelines } = res;
+          const data = {
+            data: {
+              timelines: [
+                {
+                  intervals: timelines.hourly.map(h => ({
+                    startTime: h.time,
+                    values: h.values
+                  }))
+                }
+              ]
+            }
+          };
           setHourlyWeatherData(data);
           resolve(data);
         })
         .catch((err) => {
+          // If we hit a rate limit error and haven't retried yet, retry after a delay
+          if (err.message && err.message.includes('429') && retryCount < 2) {
+            console.warn(`[Weather] Rate limit hit, retrying in 5 seconds (attempt ${retryCount + 1})`);
+            setTimeout(() => {
+              updateHourlyWeatherData(coords, force, retryCount + 1)
+                .then(resolve)
+                .catch(reject);
+            }, 5000);
+            return;
+          }
+
           setHourlyWeatherDataErr(true);
           if (err && err.message) {
             setHourlyWeatherDataErrMsg(err.message);
@@ -346,22 +416,49 @@ export function AppContextProvider({ children }) {
     });
   }, []);
 
-  const updateDailyWeatherData = useCallback((coords, force = false) => {
+  const updateDailyWeatherData = useCallback((coords, force = false, retryCount = 0) => {
     setDailyWeatherDataErr(null);
     setDailyWeatherDataErrMsg(null);
-    
+
     return new Promise((resolve, reject) => {
       if (!coords) {
         setDailyWeatherDataErr(true);
         return reject("No coords");
       }
-      
+
       fetchDailyWeatherData(coords, force)
-        .then((data) => {
+        .then((res) => {
+          if (!res || !res.timelines) {
+            return reject("Invalid response format");
+          }
+          const { timelines } = res;
+          const data = {
+            data: {
+              timelines: [
+                {
+                  intervals: timelines.daily.map(d => ({
+                    startTime: d.time,
+                    values: d.values
+                  }))
+                }
+              ]
+            }
+          };
           setDailyWeatherData(data);
           resolve(data);
         })
         .catch((err) => {
+          // If we hit a rate limit error and haven't retried yet, retry after a delay
+          if (err.message && err.message.includes('429') && retryCount < 2) {
+            console.warn(`[Weather] Rate limit hit, retrying in 5 seconds (attempt ${retryCount + 1})`);
+            setTimeout(() => {
+              updateDailyWeatherData(coords, force, retryCount + 1)
+                .then(resolve)
+                .catch(reject);
+            }, 5000);
+            return;
+          }
+
           setDailyWeatherDataErr(true);
           if (err && err.message) {
             setDailyWeatherDataErrMsg(err.message);
@@ -371,6 +468,112 @@ export function AppContextProvider({ children }) {
     });
   }, []);
 
+  const updateAllWeatherData = useCallback((coords, force = false) => {
+    setCurrentWeatherDataErr(null);
+    setCurrentWeatherDataErrMsg(null);
+    setHourlyWeatherDataErr(null);
+    setHourlyWeatherDataErrMsg(null);
+    setDailyWeatherDataErr(null);
+    setDailyWeatherDataErrMsg(null);
+
+    return new Promise((resolve, reject) => {
+      if (!coords) {
+        setCurrentWeatherDataErr(true);
+        setHourlyWeatherDataErr(true);
+        setDailyWeatherDataErr(true);
+        return reject("No coords");
+      }
+
+      fetchAllWeatherData(coords, force)
+        .then((res) => {
+          console.group("🛰️ [Client] Weather Data Update");
+          console.log("Response Data:", res);
+          
+          // Expose to window for easy debugging in browser console
+          const responseData = res.data || res;
+          window.debugWeatherData = responseData;
+
+          if (!responseData || !responseData.timelines) {
+            console.error("Invalid response format: missing timelines");
+            console.groupEnd();
+            return reject("Invalid response format");
+          }
+
+          const { timelines } = responseData;
+
+          // Extra safety: Check if we actually have data nodes
+          if (!timelines.hourly || timelines.hourly.length === 0) {
+            console.groupEnd();
+            return reject("No hourly data returned");
+          }
+
+          // 1. Map to Current Weather State
+          if (timelines.hourly && timelines.hourly.length > 0) {
+            setCurrentWeatherData({
+              data: {
+                values: timelines.hourly[0].values
+              }
+            });
+          }
+
+          // 2. Map to Hourly Weather State (Normalize to legacy structure for charts)
+          if (timelines.hourly) {
+            setHourlyWeatherData({
+              data: {
+                timelines: [
+                  {
+                    intervals: timelines.hourly.map(h => ({
+                      startTime: h.time,
+                      values: h.values
+                    }))
+                  }
+                ]
+              }
+            });
+          }
+
+          // 3. Map to Daily Weather State (Normalize to legacy structure for charts)
+          if (timelines.daily) {
+            setDailyWeatherData({
+              data: {
+                timelines: [
+                  {
+                    intervals: timelines.daily.map(d => ({
+                      startTime: d.time,
+                      values: d.values
+                    }))
+                  }
+                ]
+              }
+            });
+          }
+
+          // Update location offset if present in response
+          if (responseData.timezone_offset !== undefined) {
+             console.log("🛰️ [Client] Setting location offset:", responseData.timezone_offset);
+             setLocationOffset(responseData.timezone_offset);
+          } else {
+             console.warn("🛰️ [Client] No timezone_offset in response!");
+          }
+
+          console.groupEnd();
+          resolve(res);
+        })
+        .catch((err) => {
+          console.error("🛰️ [Client] Update Error:", err);
+          const errMsg = err?.message || "Failed to fetch weather data";
+          setCurrentWeatherDataErr(true);
+          setCurrentWeatherDataErrMsg(errMsg);
+          setHourlyWeatherDataErr(true);
+          setHourlyWeatherDataErrMsg(errMsg);
+          setDailyWeatherDataErr(true);
+          setDailyWeatherDataErrMsg(errMsg);
+          reject(err);
+        });
+    });
+  }, []);
+
+
   const updateSunriseSunset = useCallback((coords) => {
     return new Promise((resolve, reject) => {
       if (!coords) {
@@ -378,7 +581,7 @@ export function AppContextProvider({ children }) {
         setSunsetTime(null);
         return reject("No coords");
       }
-      
+
       fetchSunriseSunsetData(coords)
         .then((data) => {
           const { results } = data;
@@ -401,12 +604,10 @@ export function AppContextProvider({ children }) {
   }, []);
   const refreshAllData = useCallback(() => {
     if (mapGeo) {
-      updateCurrentWeatherData(mapGeo, true);
-      updateHourlyWeatherData(mapGeo, true);
-      updateDailyWeatherData(mapGeo, true);
+      updateAllWeatherData(mapGeo, true);
       updateSunriseSunset(mapGeo);
     }
-  }, [mapGeo, updateCurrentWeatherData, updateHourlyWeatherData, updateDailyWeatherData, updateSunriseSunset]);
+  }, [mapGeo, updateAllWeatherData, updateSunriseSunset]);
 
   const toggleMarker = useCallback(() => {
     setMarkerIsVisible(prev => !prev);
@@ -441,16 +642,27 @@ export function AppContextProvider({ children }) {
    */
   const saveSettingsToJson = useCallback(({ mapsKey, weatherKey, geoKey, lat, lon }) => {
     return new Promise((resolve, reject) => {
-      axios
-        .put("/settings", {
+      fetch("/settings", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
           weatherApiKey: weatherKey,
           mapApiKey: mapsKey,
           reverseGeoApiKey: geoKey,
           startingLat: lat,
           startingLon: lon,
-        })
+        }),
+      })
         .then((res) => {
-          resolve(res);
+          if (!res.ok) {
+            throw new Error(`Settings update failed: ${res.status}`);
+          }
+          return res.json();
+        })
+        .then((data) => {
+          resolve(data);
           setMapApiKey(mapsKey);
           setWeatherApiKey(weatherKey);
           setReverseGeoApiKey(geoKey);
@@ -497,6 +709,7 @@ export function AppContextProvider({ children }) {
     customLat,
     customLon,
     loadStoredData,
+    updateAllWeatherData,
     clockTime,
     saveClockTime,
     saveSettingsToJson,
@@ -517,6 +730,11 @@ export function AppContextProvider({ children }) {
     updateSunriseSunset,
     sunriseTime,
     sunsetTime,
+    unitSystem,
+    saveUnitSystem,
+    timePreference,
+    saveTimePreference,
+    locationOffset,
     showCloudLayer,
     toggleCloudLayer,
     showRadarLayer,
@@ -530,7 +748,8 @@ export function AppContextProvider({ children }) {
     speedUnit, saveSpeedUnit, lengthUnit, saveLengthUnit, animateWeatherMap,
     toggleAnimateWeatherMap, settingsMenuOpen, setSettingsMenuOpen,
     toggleSettingsMenuOpen, getCustomLatLon, customLat, customLon,
-    loadStoredData, clockTime, saveClockTime, saveSettingsToJson,
+    loadStoredData, updateAllWeatherData, clockTime, saveClockTime, unitSystem, saveUnitSystem,
+    timePreference, saveTimePreference, locationOffset, saveSettingsToJson,
     updateCurrentWeatherData, updateDailyWeatherData, updateHourlyWeatherData,
     currentWeatherData, currentWeatherDataErr, currentWeatherDataErrMsg,
     hourlyWeatherData, hourlyWeatherDataErr, hourlyWeatherDataErrMsg,

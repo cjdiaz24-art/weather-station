@@ -29,7 +29,8 @@ const {
   fetchCurrentWeatherData,
   fetchSunriseSunset,
   fetchReverseGeocode,
-  fetchRadarTimestamps
+  fetchRadarTimestamps,
+  fetchAllWeatherData
 } = weatherCtrl;
 
 const DIST_DIR = "/../client/dist";
@@ -73,3 +74,4 @@ app.post("/api/weather/current", fetchCurrentWeatherData);
 app.get("/api/weather/sunrise-sunset", fetchSunriseSunset);
 app.get("/api/weather/reverse-geocode", fetchReverseGeocode);
 app.get("/api/weather/radar-timestamps", fetchRadarTimestamps);
+app.post("/api/weather/all", fetchAllWeatherData);
