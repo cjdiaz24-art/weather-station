@@ -13,20 +13,29 @@ import styles from "./styles.css";
  * @returns {JSX.Element} Sunrise / Sunset component
  */
 const SunRiseSet = () => {
-  const { sunriseTime, sunsetTime, clockTime } = useContext(AppContext);
+  const { sunriseTime, sunsetTime, clockTime, timePreference, locationOffset } = useContext(AppContext);
   if (sunriseTime && sunsetTime) {
+    let sunriseDate = new Date(sunriseTime);
+    let sunsetDate = new Date(sunsetTime);
+
+    if (timePreference === "local" && locationOffset !== undefined) {
+      const browserOffsetMs = new Date().getTimezoneOffset() * 60 * 1000;
+      sunriseDate = new Date(sunriseDate.getTime() + (locationOffset * 1000) + browserOffsetMs);
+      sunsetDate = new Date(sunsetDate.getTime() + (locationOffset * 1000) + browserOffsetMs);
+    }
+
     return (
       <div className={styles.container}>
         <div>
           <InlineIcon icon={bxsSun} />
           <span>
-            {format(new Date(sunriseTime), clockTime === "12" ? "p" : "HH:mm")}
+            {format(sunriseDate, clockTime === "12" ? "p" : "HH:mm")}
           </span>
         </div>
         <div>
           <InlineIcon icon={bxsMoon} />
           <span>
-            {format(new Date(sunsetTime), clockTime === "12" ? "p" : "HH:mm")}
+            {format(sunsetDate, clockTime === "12" ? "p" : "HH:mm")}
           </span>
         </div>
       </div>
