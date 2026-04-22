@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  weather-station:
+    build: .
+    image: weather-station:latest
+    container_name: weather-station
+    ports:
+      - "8095:8095"
+    env_file:
+      - .env
+    restart: unless-stopped
