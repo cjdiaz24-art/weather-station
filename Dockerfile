@@ -1,5 +1,5 @@
 # Stage 1: Build the client
-FROM node:20-alpine AS client-builder
+FROM alpine:latest AS client-builder
 RUN apk add --no-cache nodejs npm
 
 # Set working directory to client folder
@@ -14,7 +14,8 @@ COPY client/ ./
 RUN npm run prod
 
 # Stage 2: Production server
-FROM node:20-alpine
+FROM alpine:latest
+RUN apk add --no-cache nodejs npm
 
 # Set working directory to app root
 WORKDIR /app
