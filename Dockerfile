@@ -1,5 +1,6 @@
 # Stage 1: Build the client
 FROM node:20-alpine AS client-builder
+RUN apk add --no-cache nodejs npm
 
 # Set working directory to client folder
 WORKDIR /app/client
