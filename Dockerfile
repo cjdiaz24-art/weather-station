@@ -7,7 +7,7 @@ WORKDIR /app/client
 
 # Copy package files and install dependencies (including devDependencies for build)
 COPY client/package*.json ./
-RUN npm install
+RUN npm install --legacy-peer-deps
 
 # Copy source and build production assets
 COPY client/ ./
