@@ -53,7 +53,8 @@ cp .env.example .env
 
 Edit the `.env` file with your credentials:
 
-- `CLIMACELL_API_KEY`: Get from [Tomorrow.io](https://app.tomorrow.io/)
+- `CLIMACELL_API_KEY`: Get from [Tomorrow.io](https://app.tomorrow.io/) (used for legacy support/mapping)
+- `OPEN_METEO_API`: Used for primary weather data (No API key required)
 - `MAP_API_KEY`: Get from [Mapbox](https://www.mapbox.com/)
 - `REVERSE_GEO_API_KEY`: Get from [LocationIQ](https://locationiq.com/)
 - `DEFAULT_LAT`: The starting latitude for your weather station (e.g., `26.133969`)
@@ -113,8 +114,9 @@ The backend server acts as a proxy to handle external API requests securely and 
 
 The application integrates with several industry-leading weather and mapping services:
 
-- **[Tomorrow.io](https://www.tomorrow.io/)**: Provides high-resolution weather data and forecasts.
-- **[Mapbox](https://www.mapbox.com/)**: powers the map visuals and tile rendering.
+- **[Open-Meteo](https://open-meteo.com/)**: Primary provider for high-resolution, open-source weather data and forecasts.
+- **[Tomorrow.io](https://www.tomorrow.io/)**: Provides supplemental weather data and weather code mapping.
+- **[Mapbox](https://www.mapbox.com/)**: Powers the map visuals and tile rendering.
 - **[RainViewer](https://www.rainviewer.com/api.html)**: Provides radar data and weather map layers.
 - **[Sunrise-Sunset.org](https://sunrise-sunset.org/api)**: Used for calculating solar cycles.
 - **[LocationIQ](https://locationiq.com/)**: Handles reverse geocoding to turn coordinates into city names.
